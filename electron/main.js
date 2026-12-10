@@ -12,11 +12,12 @@ const initEngine = require('stockfish');
 function integrateDesktop() {
   try {
     if (!process.env.APPIMAGE) return;
-    const flag = path.join(app.getPath('userData'), '.desktop-integrated');
-    if (fs.existsSync(flag)) return;
     const home = os.homedir();
     const appsDir = path.join(home, '.local', 'share', 'applications');
     const iconDir = path.join(home, '.local', 'share', 'icons', 'hicolor', '512x512', 'apps');
+    const desktopFile = path.join(appsDir, 'chess-mastery.desktop');
+    const iconFile = path.join(iconDir, 'chess-mastery.png');
+    if (fs.existsSync(desktopFile) && fs.existsSync(iconFile)) return;
     fs.mkdirSync(appsDir, { recursive: true });
     fs.mkdirSync(iconDir, { recursive: true });
     const desktop = [
@@ -30,11 +31,10 @@ function integrateDesktop() {
       'Categories=Game;BoardGame;',
       '',
     ].join('\n');
-    fs.writeFileSync(path.join(appsDir, 'chess-mastery.desktop'), desktop, { mode: 0o644 });
+    fs.writeFileSync(desktopFile, desktop, { mode: 0o644 });
     const iconSrc = path.join(path.dirname(process.execPath), 'chess-mastery.png');
-    if (fs.existsSync(iconSrc)) fs.copyFileSync(iconSrc, path.join(iconDir, 'chess-mastery.png'));
+    if (fs.existsSync(iconSrc)) fs.copyFileSync(iconSrc, iconFile);
     execFile('update-desktop-database', [appsDir], () => {});
-    fs.writeFileSync(flag, '1');
   } catch {
     /* best effort */
   }
