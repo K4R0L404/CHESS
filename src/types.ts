@@ -13,6 +13,7 @@ export interface StoredGame {
   botName?: string;
   playerColor?: 'w' | 'b';
   analysis?: {
+    version: number;
     reviews: MoveReview[];
     evals: number[];
     accuracy: { white: number; black: number };

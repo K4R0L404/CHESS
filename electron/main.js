@@ -64,6 +64,8 @@ function analyze(fen, depth) {
           let score = parseScore(lastInfo);
           // UCI scores are from the side-to-move perspective; normalize to White.
           if (blackToMove) score = { type: score.type, value: -score.value };
+          // "mate 0" means the side to move is checkmated; keep the sign meaningful.
+          if (score.type === 'mate' && score.value === 0) score = { type: 'mate', value: blackToMove ? 1 : -1 };
           resolve({
             bestMove: parseBest(line),
             score,

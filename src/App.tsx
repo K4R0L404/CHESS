@@ -24,6 +24,8 @@ import Library from './components/Library';
 
 type Tab = 'play' | 'review' | 'library';
 
+const ANALYSIS_VERSION = 2;
+
 const uciToMove = (u: string) => ({
   from: u.slice(0, 2),
   to: u.slice(2, 4),
@@ -279,7 +281,7 @@ export default function App() {
     setReviewFens(rf);
     setViewPly(g.sans.length);
     setTab('review');
-    if (g.analysis) {
+    if (g.analysis && g.analysis.version === ANALYSIS_VERSION) {
       setReviewData(g.analysis.reviews);
       setReviewEvals(g.analysis.evals);
       setReviewProgress(null);
@@ -299,7 +301,7 @@ export default function App() {
       setReviewProgress(null);
       const accuracy = { white: playerAccuracy(reviews, 'w'), black: playerAccuracy(reviews, 'b') };
       setGames((prev) => {
-        const ng = prev.map((x) => (x.id === g.id ? { ...x, analysis: { reviews, evals, accuracy } } : x));
+        const ng = prev.map((x) => (x.id === g.id ? { ...x, analysis: { version: ANALYSIS_VERSION, reviews, evals, accuracy } } : x));
         saveGames(ng);
         return ng;
       });
