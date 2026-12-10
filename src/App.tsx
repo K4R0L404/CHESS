@@ -417,14 +417,21 @@ export default function App() {
     }
   }
 
-  const topName = inReview ? (orientation === 'white' ? reviewGame?.black : reviewGame?.white) : orientation === 'white' ? bot.name : 'You';
-  const bottomName = inReview ? (orientation === 'white' ? reviewGame?.white : reviewGame?.black) : orientation === 'white' ? 'You' : bot.name;
-  const topElo = inReview ? '' : orientation === 'white' ? `${bot.elo} Elo` : '';
-  const topEmoji = inReview ? '♟' : orientation === 'white' ? bot.emoji : '🧑';
-  const bottomEmoji = inReview ? '♙' : orientation === 'white' ? '🧑' : bot.emoji;
-  const topClock = orientation === 'white' ? clocks.b : clocks.w;
-  const bottomClock = orientation === 'white' ? clocks.w : clocks.b;
-  const topActive = activeGame && !gameOver && turn !== (orientation === 'white' ? 'b' : 'w');
+  const topColor: 'w' | 'b' = orientation === 'white' ? 'b' : 'w';
+  const bottomColor: 'w' | 'b' = orientation === 'white' ? 'w' : 'b';
+  const nameFor = (c: 'w' | 'b') =>
+    inReview ? (c === 'w' ? reviewGame?.white : reviewGame?.black) : c === playerColor ? 'You' : bot.name;
+  const emojiFor = (c: 'w' | 'b') =>
+    inReview ? (c === 'w' ? '♙' : '♟') : c === playerColor ? '🧑' : bot.emoji;
+  const eloFor = (c: 'w' | 'b') => (!inReview && c !== playerColor ? `${bot.elo} Elo` : '');
+  const topName = nameFor(topColor);
+  const bottomName = nameFor(bottomColor);
+  const topElo = eloFor(topColor);
+  const topEmoji = emojiFor(topColor);
+  const bottomEmoji = emojiFor(bottomColor);
+  const topClock = topColor === 'w' ? clocks.w : clocks.b;
+  const bottomClock = bottomColor === 'w' ? clocks.w : clocks.b;
+  const topActive = activeGame && !gameOver && turn === topColor;
 
   return (
     <div>
