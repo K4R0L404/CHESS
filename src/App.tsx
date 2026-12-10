@@ -90,7 +90,19 @@ export default function App() {
     }
   }, [settings.pieceSet]);
 
-  const boardTheme = BOARD_THEMES.find((t) => t.id === settings.boardTheme) ?? BOARD_THEMES[0];
+  const boardTheme =
+    settings.boardTheme === 'custom'
+      ? { id: 'custom', name: 'Custom', light: settings.customLight, dark: settings.customDark }
+      : BOARD_THEMES.find((t) => t.id === settings.boardTheme) ?? BOARD_THEMES[0];
+
+  const importPack = useCallback(async () => {
+    const name = await engineApi.importPack();
+    if (name) {
+      const p = await engineApi.listPacks();
+      setPacks(p);
+      updateSettings({ ...settings, pieceSet: name });
+    }
+  }, [settings, updateSettings]);
 
   const piecesOption = useMemo<PieceRenderers | undefined>(() => {
     if (settings.pieceSet === 'unicode') return makeUnicodePieces();
@@ -654,7 +666,7 @@ export default function App() {
         </div>
       </div>
       {settingsOpen && (
-        <SettingsModal settings={settings} packs={packs} onChange={updateSettings} onClose={() => setSettingsOpen(false)} />
+        <SettingsModal settings={settings} packs={packs} onChange={updateSettings} onImportPack={importPack} onClose={() => setSettingsOpen(false)} />
       )}
     </div>
   );

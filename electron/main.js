@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, BrowserWindow, ipcMain } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const initEngine = require('stockfish');
@@ -181,6 +181,20 @@ app.whenReady().then(() => {
   ipcMain.handle('engine:review', (_e, args) => review(args.fens, args.depth || 14));
   ipcMain.handle('pieces:listPacks', () => listPacks());
   ipcMain.handle('pieces:packFiles', (_e, name) => packFiles(String(name)));
+  ipcMain.handle('pieces:importPack', async () => {
+    if (!win) return null;
+    const r = await dialog.showOpenDialog(win, {
+      title: 'Choose a piece pack folder (wK.png … bP.png)',
+      properties: ['openDirectory'],
+    });
+    if (r.canceled || r.filePaths.length === 0) return null;
+    const src = r.filePaths[0];
+    const name = path.basename(src);
+    const dest = path.join(piecePacksDir(), name);
+    fs.mkdirSync(dest, { recursive: true });
+    fs.cpSync(src, dest, { recursive: true });
+    return name;
+  });
   createWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

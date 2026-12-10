@@ -5,6 +5,8 @@ export interface AppSettings {
   analysisDepth: number;
   boardTheme: string;
   pieceSet: string;
+  customLight: string;
+  customDark: string;
 }
 
 export const ANALYSIS_DEPTHS = [14, 16, 18, 19, 20];
@@ -16,6 +18,8 @@ const DEFAULTS: AppSettings = {
   analysisDepth: 16,
   boardTheme: 'green',
   pieceSet: 'cburnett',
+  customLight: '#ebecd0',
+  customDark: '#739552',
 };
 
 const KEY = 'chess-mastery-settings';

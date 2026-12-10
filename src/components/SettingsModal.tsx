@@ -6,6 +6,7 @@ interface Props {
   settings: AppSettings;
   packs: string[];
   onChange: (s: AppSettings) => void;
+  onImportPack: () => void;
   onClose: () => void;
 }
 
@@ -17,7 +18,7 @@ const ROWS: { key: BoolKey; label: string; desc: string }[] = [
   { key: 'showEvalBarInReview', label: 'Eval bar in review', desc: 'Show the evaluation bar in game review (can also be toggled on the bar itself)' },
 ];
 
-export default function SettingsModal({ settings, packs, onChange, onClose }: Props) {
+export default function SettingsModal({ settings, packs, onChange, onImportPack, onClose }: Props) {
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
@@ -73,6 +74,18 @@ export default function SettingsModal({ settings, packs, onChange, onClose }: Pr
                 onClick={() => onChange({ ...settings, boardTheme: t.id })}
               />
             ))}
+            <button
+              title="Custom colors"
+              className={`swatch${settings.boardTheme === 'custom' ? ' selected' : ''}`}
+              style={{ background: `linear-gradient(90deg, ${settings.customLight} 50%, ${settings.customDark} 50%)` }}
+              onClick={() => onChange({ ...settings, boardTheme: 'custom' })}
+            />
+            {settings.boardTheme === 'custom' && (
+              <span className="option-row" style={{ alignItems: 'center' }}>
+                <input type="color" value={settings.customLight} onChange={(e) => onChange({ ...settings, customLight: e.target.value })} title="Light squares" />
+                <input type="color" value={settings.customDark} onChange={(e) => onChange({ ...settings, customDark: e.target.value })} title="Dark squares" />
+              </span>
+            )}
           </div>
         </div>
         <div className="setting-row">
@@ -82,17 +95,22 @@ export default function SettingsModal({ settings, packs, onChange, onClose }: Pr
               Custom packs: put PNG/SVG files (wK.png … bP.png) in the app's piece-packs folder
             </div>
           </div>
-          <select
-            className="piece-select"
-            value={settings.pieceSet}
-            onChange={(e) => onChange({ ...settings, pieceSet: e.target.value })}
-          >
-            <option value="cburnett">Cburnett (default)</option>
-            <option value="unicode">Unicode glyphs</option>
-            {packs.map((p) => (
-              <option key={p} value={p}>{p} (custom)</option>
-            ))}
-          </select>
+          <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+            <select
+              className="piece-select"
+              value={settings.pieceSet}
+              onChange={(e) => onChange({ ...settings, pieceSet: e.target.value })}
+            >
+              <option value="cburnett">Cburnett (default)</option>
+              <option value="unicode">Unicode glyphs</option>
+              {packs.map((p) => (
+                <option key={p} value={p}>{p} (custom)</option>
+              ))}
+            </select>
+            <button className="btn secondary" style={{ padding: '6px 10px', fontSize: 12 }} onClick={onImportPack}>
+              Import pack…
+            </button>
+          </span>
         </div>
       </div>
     </div>

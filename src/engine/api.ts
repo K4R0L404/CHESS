@@ -24,6 +24,7 @@ declare global {
       onReviewProgress: (cb: (p: { index: number; total: number; result: AnalysisResult }) => void) => () => void;
       listPacks: () => Promise<string[]>;
       packFiles: (name: string) => Promise<Record<string, string>>;
+      importPack: () => Promise<string | null>;
     };
   }
 }
@@ -36,4 +37,5 @@ export const engineApi = {
     window.engine.onReviewProgress(cb),
   listPacks: () => window.engine.listPacks(),
   packFiles: (name: string) => window.engine.packFiles(name),
+  importPack: () => window.engine.importPack(),
 };

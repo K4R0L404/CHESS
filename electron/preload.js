@@ -13,4 +13,5 @@ contextBridge.exposeInMainWorld('engine', {
   },
   listPacks: () => ipcRenderer.invoke('pieces:listPacks'),
   packFiles: (name) => ipcRenderer.invoke('pieces:packFiles', name),
+  importPack: () => ipcRenderer.invoke('pieces:importPack'),
 });
