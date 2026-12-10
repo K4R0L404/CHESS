@@ -95,15 +95,6 @@ export default function App() {
       ? { id: 'custom', name: 'Custom', light: settings.customLight, dark: settings.customDark }
       : BOARD_THEMES.find((t) => t.id === settings.boardTheme) ?? BOARD_THEMES[0];
 
-  const importPack = useCallback(async () => {
-    const name = await engineApi.importPack();
-    if (name) {
-      const p = await engineApi.listPacks();
-      setPacks(p);
-      updateSettings({ ...settings, pieceSet: name });
-    }
-  }, [settings, updateSettings]);
-
   const piecesOption = useMemo<PieceRenderers | undefined>(() => {
     if (settings.pieceSet === 'unicode') return makeUnicodePieces();
     if (settings.pieceSet !== 'cburnett' && Object.keys(packFiles).length > 0) return makePackPieces(packFiles);
@@ -114,6 +105,16 @@ export default function App() {
     setSettings(s);
     saveSettings(s);
   }, []);
+
+  const importPack = useCallback(async () => {
+    const name = await engineApi.importPack();
+    if (name) {
+      const p = await engineApi.listPacks();
+      setPacks(p);
+      updateSettings({ ...settings, pieceSet: name });
+    }
+  }, [settings, updateSettings]);
+
 
   const inReview = reviewGame !== null;
   const posFen = inReview ? reviewFens[Math.min(viewPly, reviewFens.length - 1)] : fens[Math.min(viewPly, fens.length - 1)];
