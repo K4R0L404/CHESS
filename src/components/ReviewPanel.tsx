@@ -1,6 +1,7 @@
 import React from 'react';
 import type { MoveReview, Classification } from '../review/analysis';
-import { CLASS_COLOR, CLASS_ICON, CLASS_LABEL, CLASS_ORDER, countByClass, playerAccuracy } from '../review/analysis';
+import { CLASS_COLOR, CLASS_LABEL, CLASS_ORDER, countByClass, playerAccuracy } from '../review/analysis';
+import ClassIcon from './ClassIcon';
 import EvalGraph from './EvalGraph';
 import type { StoredGame } from '../types';
 
@@ -25,7 +26,7 @@ function PlayerCard({ name, color, reviews }: { name: string; color: 'w' | 'b'; 
         {CLASS_ORDER.map((c: Classification) =>
           counts[c] > 0 ? (
             <span key={c}>
-              <b style={{ color: CLASS_COLOR[c] }}>{CLASS_ICON[c]}</b> {counts[c]} {CLASS_LABEL[c]}
+              <b style={{ color: CLASS_COLOR[c] }}><ClassIcon classification={c} size={14} /></b> {counts[c]} {CLASS_LABEL[c]}
             </span>
           ) : null,
         )}

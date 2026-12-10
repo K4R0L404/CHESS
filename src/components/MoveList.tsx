@@ -1,6 +1,7 @@
 import React from 'react';
 import type { MoveReview } from '../review/analysis';
-import { CLASS_COLOR, CLASS_ICON } from '../review/analysis';
+import { CLASS_COLOR } from '../review/analysis';
+import ClassIcon from './ClassIcon';
 
 interface Props {
   sans: string[];
@@ -23,7 +24,7 @@ export default function MoveList({ sans, reviews, viewPly, onSelect }: Props) {
         >
           {rev && (
             <span className="cls" style={{ color: CLASS_COLOR[rev.classification] }}>
-              {CLASS_ICON[rev.classification]}
+              <ClassIcon classification={rev.classification} size={14} />
             </span>
           )}
           <span>{sans[j]}</span>

@@ -8,10 +8,10 @@ import {
   playerAccuracy,
   scoreToCp,
   CLASS_COLOR,
-  CLASS_ICON,
   CLASS_LABEL,
   type MoveReview,
 } from './review/analysis';
+import ClassIcon from './components/ClassIcon';
 import type { StoredGame } from './types';
 import { loadGames, saveGames } from './types';
 import { loadSettings, saveSettings, type AppSettings } from './settings';
@@ -582,7 +582,7 @@ export default function App() {
                     <div className="review-move-info">
                       <span className="rm-move">{displaySans[viewPly - 1]}</span>
                       <span className="rm-cls" style={{ color: CLASS_COLOR[selRev.classification] }}>
-                        {CLASS_ICON[selRev.classification]} {CLASS_LABEL[selRev.classification]}
+                        <ClassIcon classification={selRev.classification} size={16} /> {CLASS_LABEL[selRev.classification]}
                       </span>
                       <span className="rm-acc">{selRev.accuracy.toFixed(0)}% accuracy</span>
                       {selBestSan && selBestSan !== displaySans[viewPly - 1] && (
