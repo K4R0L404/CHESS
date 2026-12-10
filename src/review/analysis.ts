@@ -30,9 +30,9 @@ export const CLASS_LABEL: Record<Classification, string> = {
 };
 
 export const CLASS_ICON: Record<Classification, string> = {
-  brilliant: '✦',
+  brilliant: '◆',
   best: '!',
-  excellent: '✓',
+  excellent: '✔',
   good: '✓',
   inaccuracy: '?!',
   mistake: '?',

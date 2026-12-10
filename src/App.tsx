@@ -7,6 +7,9 @@ import {
   buildReview,
   playerAccuracy,
   scoreToCp,
+  CLASS_COLOR,
+  CLASS_ICON,
+  CLASS_LABEL,
   type MoveReview,
 } from './review/analysis';
 import type { StoredGame } from './types';
@@ -399,6 +402,17 @@ export default function App() {
   const displaySans = inReview ? reviewGame?.sans ?? [] : sans;
   const displayReviews = inReview ? reviewData : null;
 
+  const selRev = inReview && reviewData && viewPly > 0 ? reviewData[viewPly - 1] : null;
+  let selBestSan: string | null = null;
+  if (selRev?.bestMove && inReview && reviewFens[viewPly - 1]) {
+    try {
+      const c = new Chess(reviewFens[viewPly - 1]);
+      selBestSan = c.move(uciToMove(selRev.bestMove) as any).san;
+    } catch {
+      selBestSan = null;
+    }
+  }
+
   const topName = inReview ? (orientation === 'white' ? reviewGame?.black : reviewGame?.white) : orientation === 'white' ? bot.name : 'You';
   const bottomName = inReview ? (orientation === 'white' ? reviewGame?.white : reviewGame?.black) : orientation === 'white' ? 'You' : bot.name;
   const topElo = inReview ? '' : orientation === 'white' ? `${bot.elo} Elo` : '';
@@ -416,7 +430,7 @@ export default function App() {
           Chess Mastery
         </div>
         <div className="spacer" />
-        <button className="btn ghost" title="Settings" onClick={() => setSettingsOpen(true)}>⚙</button>
+        <button className="btn ghost icon-btn" title="Settings" onClick={() => setSettingsOpen(true)}>⚙</button>
         {inReview && (
           <button className="btn ghost" onClick={() => setReviewGame(null)}>
             Exit Review
@@ -553,6 +567,18 @@ export default function App() {
               reviewGame ? (
                 <>
                   <ReviewPanel game={reviewGame} reviews={reviewData} evals={reviewEvals} progress={reviewProgress} onSelectPly={setViewPly} />
+                  {selRev && (
+                    <div className="review-move-info">
+                      <span className="rm-move">{displaySans[viewPly - 1]}</span>
+                      <span className="rm-cls" style={{ color: CLASS_COLOR[selRev.classification] }}>
+                        {CLASS_ICON[selRev.classification]} {CLASS_LABEL[selRev.classification]}
+                      </span>
+                      <span className="rm-acc">{selRev.accuracy.toFixed(0)}% accuracy</span>
+                      {selBestSan && selBestSan !== displaySans[viewPly - 1] && (
+                        <span className="rm-best">Engine best: <b>{selBestSan}</b></span>
+                      )}
+                    </div>
+                  )}
                   <MoveList sans={displaySans} reviews={displayReviews} viewPly={viewPly} onSelect={setViewPly} />
                 </>
               ) : (

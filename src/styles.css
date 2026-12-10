@@ -74,6 +74,15 @@ button { font-family: inherit; cursor: pointer; }
 }
 .btn.ghost:hover { color: var(--text); border-color: var(--text-dim); }
 .btn:disabled { opacity: 0.5; cursor: default; }
+.icon-btn {
+  width: 40px;
+  height: 36px;
+  font-size: 20px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 
 /* ---------- Layout ---------- */
 .main {
@@ -461,3 +470,20 @@ button { font-family: inherit; cursor: pointer; }
   transition: left 0.15s;
 }
 .switch.on .knob { left: 23px; }
+
+/* ---------- Review move info ---------- */
+.review-move-info {
+  background: var(--panel-2);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
+}
+.review-move-info .rm-move { font-weight: 700; font-size: 15px; }
+.review-move-info .rm-cls { font-weight: 700; }
+.review-move-info .rm-acc { color: var(--text-dim); }
+.review-move-info .rm-best { color: var(--text-dim); }
+.review-move-info .rm-best b { color: var(--green); }
