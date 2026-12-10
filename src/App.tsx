@@ -11,6 +11,8 @@ import {
 } from './review/analysis';
 import type { StoredGame } from './types';
 import { loadGames, saveGames } from './types';
+import { loadSettings, saveSettings, type AppSettings } from './settings';
+import SettingsModal from './components/SettingsModal';
 import EvalBar from './components/EvalBar';
 import MoveList from './components/MoveList';
 import PlaySetup from './components/PlaySetup';
@@ -65,6 +67,13 @@ export default function App() {
   const [reviewProgress, setReviewProgress] = useState<{ done: number; total: number } | null>(null);
 
   const [games, setGames] = useState<StoredGame[]>(() => loadGames());
+  const [settings, setSettings] = useState<AppSettings>(() => loadSettings());
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
+  const updateSettings = useCallback((s: AppSettings) => {
+    setSettings(s);
+    saveSettings(s);
+  }, []);
 
   const inReview = reviewGame !== null;
   const posFen = inReview ? reviewFens[Math.min(viewPly, reviewFens.length - 1)] : fens[Math.min(viewPly, fens.length - 1)];
@@ -360,6 +369,16 @@ export default function App() {
     }
   }
 
+  if (settings.showLegalMoveDots && selectedSquare && canMoveNow()) {
+    const legal = chessRef.current.moves({ square: selectedSquare as any, verbose: true }) as Move[];
+    for (const mv of legal) {
+      const isCapture = !!mv.captured || mv.flags.includes('c') || mv.flags.includes('e');
+      squareStyles[mv.to] = isCapture
+        ? { background: 'radial-gradient(circle, transparent 54%, rgba(20,20,20,0.3) 58%, rgba(20,20,20,0.3) 66%, transparent 70%)' }
+        : { background: 'radial-gradient(circle, rgba(20,20,20,0.22) 21%, transparent 25%)' };
+    }
+  }
+
   const arrows: { startSquare: string; endSquare: string; color: string }[] = [];
   if (inReview && reviewData && viewPly > 0) {
     const rev = reviewData[viewPly - 1];
@@ -374,6 +393,8 @@ export default function App() {
       ? { type: 'cp' as const, value: reviewEvals[Math.min(viewPly, reviewEvals.length - 1)] }
       : null
     : liveEval;
+
+  const showEvalBar = inReview ? settings.showEvalBarInReview : settings.showEvalBarInPlay;
 
   const displaySans = inReview ? reviewGame?.sans ?? [] : sans;
   const displayReviews = inReview ? reviewData : null;
@@ -395,6 +416,7 @@ export default function App() {
           Chess Mastery
         </div>
         <div className="spacer" />
+        <button className="btn ghost" title="Settings" onClick={() => setSettingsOpen(true)}>⚙</button>
         {inReview && (
           <button className="btn ghost" onClick={() => setReviewGame(null)}>
             Exit Review
@@ -410,7 +432,7 @@ export default function App() {
       <div className="main">
         <div className="board-area">
           <div className="board-column">
-            <div className="player-bar" style={{ width: 'min(72vh, 100%)', maxWidth: 720 }}>
+            <div className="player-bar">
               <span className="avatar">{topEmoji}</span>
               <span className="name">{topName}</span>
               {topElo && <span className="elo">{topElo}</span>}
@@ -421,7 +443,20 @@ export default function App() {
               )}
             </div>
             <div className="board-row">
-              <EvalBar score={evalBarScore} />
+              {showEvalBar && (
+                <div className="eval-bar-col">
+                  {inReview && (
+                    <button
+                      className="eval-toggle"
+                      title={settings.showEvalBarInReview ? 'Hide eval bar' : 'Show eval bar'}
+                      onClick={() => updateSettings({ ...settings, showEvalBarInReview: !settings.showEvalBarInReview })}
+                    >
+                      {settings.showEvalBarInReview ? '👁' : '🚫'}
+                    </button>
+                  )}
+                  <EvalBar score={evalBarScore} />
+                </div>
+              )}
               <div className="board-wrap">
                 <Chessboard
                   options={{
@@ -450,7 +485,7 @@ export default function App() {
                 />
               </div>
             </div>
-            <div className="player-bar" style={{ width: 'min(72vh, 100%)', maxWidth: 720 }}>
+            <div className="player-bar">
               <span className="avatar">{bottomEmoji}</span>
               <span className="name">{bottomName}</span>
               {!inReview && tc.baseSeconds > 0 && (
@@ -538,6 +573,9 @@ export default function App() {
           </div>
         </div>
       </div>
+      {settingsOpen && (
+        <SettingsModal settings={settings} onChange={updateSettings} onClose={() => setSettingsOpen(false)} />
+      )}
     </div>
   );
 }
