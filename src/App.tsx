@@ -1,0 +1,543 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Chess, type Move } from 'chess.js';
+import { Chessboard } from 'react-chessboard';
+import { BOTS, TIME_CONTROLS, type Bot, type TimeControl } from './bots/bots';
+import { engineApi } from './engine/api';
+import {
+  buildReview,
+  playerAccuracy,
+  scoreToCp,
+  type MoveReview,
+} from './review/analysis';
+import type { StoredGame } from './types';
+import { loadGames, saveGames } from './types';
+import EvalBar from './components/EvalBar';
+import MoveList from './components/MoveList';
+import PlaySetup from './components/PlaySetup';
+import ReviewPanel from './components/ReviewPanel';
+import Library from './components/Library';
+
+type Tab = 'play' | 'review' | 'library';
+
+const uciToMove = (u: string) => ({
+  from: u.slice(0, 2),
+  to: u.slice(2, 4),
+  promotion: u.length > 4 ? u[4] : 'q',
+});
+
+const moveUci = (m: Move) => m.from + m.to + (m.promotion ?? '');
+
+function fmtClock(ms: number): string {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  const m = Math.floor(s / 60);
+  return `${m}:${String(s % 60).padStart(2, '0')}`;
+}
+
+export default function App() {
+  const chessRef = useRef<Chess>(new Chess());
+  const gameIdRef = useRef(0);
+  const savedRef = useRef(false);
+  const activeGameRef = useRef(false);
+  const lastGameIdRef = useRef<string | null>(null);
+
+  const [tab, setTab] = useState<Tab>('play');
+  const [fens, setFens] = useState<string[]>([new Chess().fen()]);
+  const [sans, setSans] = useState<string[]>([]);
+  const [ucis, setUcis] = useState<string[]>([]);
+  const [turn, setTurn] = useState<'w' | 'b'>('w');
+  const [activeGame, setActiveGame] = useState(false);
+  const [gameOver, setGameOver] = useState<{ result: string; reason: string } | null>(null);
+  const [bot, setBot] = useState<Bot>(BOTS[3]);
+  const [colorChoice, setColorChoice] = useState<'w' | 'b' | 'random'>('w');
+  const [playerColor, setPlayerColor] = useState<'w' | 'b'>('w');
+  const [tc, setTc] = useState<TimeControl>(TIME_CONTROLS[3]);
+  const [clocks, setClocks] = useState<{ w: number; b: number }>({ w: 300000, b: 300000 });
+  const [liveEval, setLiveEval] = useState<{ type: 'cp' | 'mate'; value: number } | null>(null);
+  const [viewPly, setViewPly] = useState(0);
+  const [flipped, setFlipped] = useState(false);
+  const [selectedSquare, setSelectedSquare] = useState<string | null>(null);
+  const [botThinking, setBotThinking] = useState(false);
+
+  const [reviewGame, setReviewGame] = useState<StoredGame | null>(null);
+  const [reviewFens, setReviewFens] = useState<string[]>([]);
+  const [reviewData, setReviewData] = useState<MoveReview[] | null>(null);
+  const [reviewEvals, setReviewEvals] = useState<number[]>([]);
+  const [reviewProgress, setReviewProgress] = useState<{ done: number; total: number } | null>(null);
+
+  const [games, setGames] = useState<StoredGame[]>(() => loadGames());
+
+  const inReview = reviewGame !== null;
+  const posFen = inReview ? reviewFens[Math.min(viewPly, reviewFens.length - 1)] : fens[Math.min(viewPly, fens.length - 1)];
+  const viewChess = useMemo(() => {
+    try {
+      return new Chess(posFen);
+    } catch {
+      return new Chess();
+    }
+  }, [posFen]);
+
+  const orientation = inReview ? (flipped ? 'black' : 'white') : flipped ? (playerColor === 'w' ? 'black' : 'white') : playerColor === 'w' ? 'white' : 'black';
+
+  // ---------- game flow ----------
+
+  const requestLiveEval = useCallback((fen: string) => {
+    engineApi.analyze(fen, 10).then((r) => setLiveEval(r.score)).catch(() => {});
+  }, []);
+
+  const endGame = useCallback((result: string, reason: string) => {
+    setGameOver({ result, reason });
+    setActiveGame(false);
+    setBotThinking(false);
+    if (!savedRef.current) {
+      savedRef.current = true;
+      const c = chessRef.current;
+      const hist = c.history({ verbose: true }) as Move[];
+      const g: StoredGame = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        date: Date.now(),
+        white: playerColor === 'w' ? 'You' : bot.name,
+        black: playerColor === 'w' ? bot.name : 'You',
+        result,
+        reason,
+        pgn: c.pgn(),
+        sans: hist.map((m) => m.san),
+        ucis: hist.map(moveUci),
+        botName: bot.name,
+        playerColor,
+      };
+      setGames((prev) => {
+        const ng = [g, ...prev];
+        saveGames(ng);
+        return ng;
+      });
+      lastGameIdRef.current = g.id;
+    }
+  }, [bot, playerColor]);
+
+  const checkGameEnd = useCallback(() => {
+    const c = chessRef.current;
+    if (!c.isGameOver()) return false;
+    let result = '1/2-1/2';
+    let reason = 'Draw';
+    if (c.isCheckmate()) {
+      result = c.turn() === 'w' ? '0-1' : '1-0';
+      reason = 'Checkmate';
+    } else if (c.isStalemate()) reason = 'Stalemate';
+    else if (c.isThreefoldRepetition()) reason = 'Draw by threefold repetition';
+    else if (c.isInsufficientMaterial()) reason = 'Draw — insufficient material';
+    endGame(result, reason);
+    return true;
+  }, [endGame]);
+
+  const applyMove = useCallback((m: Move) => {
+    const c = chessRef.current;
+    setSans((s) => [...s, m.san]);
+    setUcis((u) => [...u, moveUci(m)]);
+    setFens((f) => [...f, c.fen()]);
+    setViewPly((p) => p + 1);
+    setTurn(c.turn());
+    setSelectedSquare(null);
+    if (tc.baseSeconds > 0) {
+      const mover = m.color;
+      setClocks((prev) => ({ ...prev, [mover]: prev[mover] + tc.incrementSeconds * 1000 }));
+    }
+    requestLiveEval(c.fen());
+    if (!checkGameEnd() && c.turn() !== playerColor && activeGameRef.current) {
+      const id = gameIdRef.current;
+      setBotThinking(true);
+      const movetime = Math.max(250, Math.min(900, 1600 - bot.elo / 3));
+      engineApi
+        .botMove(c.fen(), bot.elo, Math.round(movetime))
+        .then((r) => {
+          if (gameIdRef.current !== id) return;
+          try {
+            const bm = chessRef.current.move(uciToMove(r.move) as any);
+            setBotThinking(false);
+            applyMove(bm);
+          } catch {
+            setBotThinking(false);
+          }
+        })
+        .catch(() => setBotThinking(false));
+    }
+  }, [bot, playerColor, tc, requestLiveEval, checkGameEnd]);
+
+  activeGameRef.current = activeGame;
+
+  const canMoveNow = useCallback(() => {
+    return (
+      activeGame &&
+      !gameOver &&
+      !inReview &&
+      !botThinking &&
+      viewPly === sans.length &&
+      chessRef.current.turn() === playerColor
+    );
+  }, [activeGame, gameOver, inReview, botThinking, viewPly, sans.length, playerColor]);
+
+  const tryMove = useCallback((from: string, to: string): boolean => {
+    if (!canMoveNow()) return false;
+    try {
+      const m = chessRef.current.move({ from, to, promotion: 'q' } as any);
+      if (!m) return false;
+      applyMove(m);
+      return true;
+    } catch {
+      return false;
+    }
+  }, [canMoveNow, applyMove]);
+
+  const startGame = useCallback(() => {
+    const color: 'w' | 'b' = colorChoice === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : colorChoice;
+    gameIdRef.current += 1;
+    savedRef.current = false;
+    lastGameIdRef.current = null;
+    const c = new Chess();
+    chessRef.current = c;
+    setFens([c.fen()]);
+    setSans([]);
+    setUcis([]);
+    setTurn('w');
+    setGameOver(null);
+    setActiveGame(true);
+    setViewPly(0);
+    setSelectedSquare(null);
+    setBotThinking(false);
+    setReviewGame(null);
+    setReviewData(null);
+    setReviewEvals([]);
+    setReviewProgress(null);
+    setPlayerColor(color);
+    const base = tc.baseSeconds * 1000;
+    setClocks({ w: base, b: base });
+    setTab('play');
+    requestLiveEval(c.fen());
+    if (color === 'b') {
+      const id = gameIdRef.current;
+      setBotThinking(true);
+      engineApi
+        .botMove(c.fen(), bot.elo, 600)
+        .then((r) => {
+          if (gameIdRef.current !== id) return;
+          try {
+            const bm = chessRef.current.move(uciToMove(r.move) as any);
+            setBotThinking(false);
+            applyMove(bm);
+          } catch {
+            setBotThinking(false);
+          }
+        })
+        .catch(() => setBotThinking(false));
+    }
+  }, [colorChoice, tc, bot, requestLiveEval, applyMove]);
+
+  // clock ticking
+  useEffect(() => {
+    if (!activeGame || gameOver || tc.baseSeconds === 0) return;
+    const iv = setInterval(() => {
+      const t = chessRef.current.turn();
+      setClocks((prev) => ({ ...prev, [t]: Math.max(0, prev[t] - 100) }));
+    }, 100);
+    return () => clearInterval(iv);
+  }, [activeGame, gameOver, turn, tc]);
+
+  // flag fall
+  useEffect(() => {
+    if (!activeGame || gameOver || tc.baseSeconds === 0) return;
+    const t = turn;
+    if (clocks[t] <= 0) {
+      endGame(t === 'w' ? '0-1' : '1-0', 'Time out');
+    }
+  }, [clocks, turn, activeGame, gameOver, tc, endGame]);
+
+  // ---------- review ----------
+
+  const openReview = useCallback(async (g: StoredGame) => {
+    const c = new Chess();
+    const rf: string[] = [c.fen()];
+    for (const san of g.sans) {
+      try {
+        c.move(san);
+        rf.push(c.fen());
+      } catch {
+        break;
+      }
+    }
+    setReviewGame(g);
+    setReviewFens(rf);
+    setViewPly(g.sans.length);
+    setTab('review');
+    if (g.analysis) {
+      setReviewData(g.analysis.reviews);
+      setReviewEvals(g.analysis.evals);
+      setReviewProgress(null);
+      return;
+    }
+    setReviewData(null);
+    setReviewEvals([]);
+    setReviewProgress({ done: 0, total: rf.length });
+    const off = engineApi.onReviewProgress((p) => setReviewProgress({ done: p.index + 1, total: p.total }));
+    try {
+      const results = await engineApi.review(rf, 14);
+      off();
+      const reviews = buildReview(results, g.sans, g.ucis);
+      const evals = results.map((r) => scoreToCp(r.score));
+      setReviewData(reviews);
+      setReviewEvals(evals);
+      setReviewProgress(null);
+      const accuracy = { white: playerAccuracy(reviews, 'w'), black: playerAccuracy(reviews, 'b') };
+      setGames((prev) => {
+        const ng = prev.map((x) => (x.id === g.id ? { ...x, analysis: { reviews, evals, accuracy } } : x));
+        saveGames(ng);
+        return ng;
+      });
+    } catch {
+      off();
+      setReviewProgress(null);
+    }
+  }, []);
+
+  const importPgn = useCallback((pgn: string): string | null => {
+    if (!pgn.trim()) return 'Paste a PGN first.';
+    const c = new Chess();
+    try {
+      c.loadPgn(pgn);
+    } catch {
+      return 'Could not parse that PGN.';
+    }
+    const hist = c.history({ verbose: true }) as Move[];
+    if (hist.length === 0) return 'That PGN has no moves.';
+    let result = '*';
+    let reason = 'Unfinished';
+    if (c.isGameOver()) {
+      if (c.isCheckmate()) {
+        result = c.turn() === 'w' ? '0-1' : '1-0';
+        reason = 'Checkmate';
+      } else {
+        result = '1/2-1/2';
+        reason = 'Draw';
+      }
+    }
+    const headers = (c as any).header ? (c as any).header() : {};
+    const g: StoredGame = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      date: Date.now(),
+      white: headers.White || 'White',
+      black: headers.Black || 'Black',
+      result,
+      reason,
+      pgn: c.pgn(),
+      sans: hist.map((m) => m.san),
+      ucis: hist.map(moveUci),
+    };
+    setGames((prev) => {
+      const ng = [g, ...prev];
+      saveGames(ng);
+      return ng;
+    });
+    openReview(g);
+    return null;
+  }, [openReview]);
+
+  // ---------- board rendering ----------
+
+  const lastUci = viewPly > 0 ? (inReview ? reviewGame?.ucis[viewPly - 1] : ucis[viewPly - 1]) : null;
+  const squareStyles: Record<string, React.CSSProperties> = {};
+  if (lastUci) {
+    squareStyles[lastUci.slice(0, 2)] = { backgroundColor: 'rgba(255, 213, 79, 0.5)' };
+    squareStyles[lastUci.slice(2, 4)] = { backgroundColor: 'rgba(255, 213, 79, 0.5)' };
+  }
+  if (viewChess.inCheck()) {
+    const b = viewChess.board();
+    for (const row of b) {
+      for (const sq of row) {
+        if (sq && sq.type === 'k' && sq.color === viewChess.turn()) {
+          squareStyles[sq.square] = {
+            background: 'radial-gradient(circle, rgba(255,60,60,0.85) 20%, rgba(255,60,60,0.25) 70%, transparent 100%)',
+          };
+        }
+      }
+    }
+  }
+
+  const arrows: { startSquare: string; endSquare: string; color: string }[] = [];
+  if (inReview && reviewData && viewPly > 0) {
+    const rev = reviewData[viewPly - 1];
+    const played = reviewGame?.ucis[viewPly - 1];
+    if (rev && rev.bestMove && rev.bestMove !== played) {
+      arrows.push({ startSquare: rev.bestMove.slice(0, 2), endSquare: rev.bestMove.slice(2, 4), color: 'rgba(129, 182, 76, 0.9)' });
+    }
+  }
+
+  const evalBarScore = inReview
+    ? reviewEvals.length > 0
+      ? { type: 'cp' as const, value: reviewEvals[Math.min(viewPly, reviewEvals.length - 1)] }
+      : null
+    : liveEval;
+
+  const displaySans = inReview ? reviewGame?.sans ?? [] : sans;
+  const displayReviews = inReview ? reviewData : null;
+
+  const topName = inReview ? (orientation === 'white' ? reviewGame?.black : reviewGame?.white) : orientation === 'white' ? bot.name : 'You';
+  const bottomName = inReview ? (orientation === 'white' ? reviewGame?.white : reviewGame?.black) : orientation === 'white' ? 'You' : bot.name;
+  const topElo = inReview ? '' : orientation === 'white' ? `${bot.elo} Elo` : '';
+  const topEmoji = inReview ? '♟' : orientation === 'white' ? bot.emoji : '🧑';
+  const bottomEmoji = inReview ? '♙' : orientation === 'white' ? '🧑' : bot.emoji;
+  const topClock = orientation === 'white' ? clocks.b : clocks.w;
+  const bottomClock = orientation === 'white' ? clocks.w : clocks.b;
+  const topActive = activeGame && !gameOver && turn !== (orientation === 'white' ? 'b' : 'w');
+
+  return (
+    <div>
+      <div className="header">
+        <div className="logo">
+          <span className="knight">♞</span>
+          Chess Mastery
+        </div>
+        <div className="spacer" />
+        {inReview && (
+          <button className="btn ghost" onClick={() => setReviewGame(null)}>
+            Exit Review
+          </button>
+        )}
+        <button className="btn secondary" onClick={() => setFlipped((f) => !f)}>
+          Flip Board
+        </button>
+        <button className="btn" onClick={() => { setActiveGame(false); setGameOver(null); setReviewGame(null); setTab('play'); }}>
+          New Game
+        </button>
+      </div>
+      <div className="main">
+        <div className="board-area">
+          <div className="board-column">
+            <div className="player-bar" style={{ width: 'min(72vh, 100%)', maxWidth: 720 }}>
+              <span className="avatar">{topEmoji}</span>
+              <span className="name">{topName}</span>
+              {topElo && <span className="elo">{topElo}</span>}
+              {!inReview && tc.baseSeconds > 0 && (
+                <span className={`clock${topActive ? ' active' : ''}${topClock <= 10000 && topActive ? ' low' : ''}`}>
+                  {fmtClock(topClock)}
+                </span>
+              )}
+            </div>
+            <div className="board-row">
+              <EvalBar score={evalBarScore} />
+              <div className="board-wrap">
+                <Chessboard
+                  options={{
+                    id: 'main-board',
+                    position: posFen,
+                    boardOrientation: orientation,
+                    onPieceDrop: ({ sourceSquare, targetSquare }) =>
+                      targetSquare ? tryMove(sourceSquare, targetSquare) : false,
+                    onSquareClick: ({ square }) => {
+                      if (!canMoveNow()) return;
+                      if (selectedSquare) {
+                        if (tryMove(selectedSquare, square)) return;
+                        setSelectedSquare(null);
+                      }
+                      const piece = viewChess.get(square as any);
+                      if (piece && piece.color === playerColor) setSelectedSquare(square);
+                    },
+                    allowDragging: canMoveNow(),
+                    boardStyle: { backgroundColor: 'transparent' },
+                    lightSquareStyle: { backgroundColor: '#ebecd0' },
+                    darkSquareStyle: { backgroundColor: '#739552' },
+                    squareStyles,
+                    arrows,
+                    animationDurationInMs: 150,
+                  }}
+                />
+              </div>
+            </div>
+            <div className="player-bar" style={{ width: 'min(72vh, 100%)', maxWidth: 720 }}>
+              <span className="avatar">{bottomEmoji}</span>
+              <span className="name">{bottomName}</span>
+              {!inReview && tc.baseSeconds > 0 && (
+                <span className={`clock${!topActive && activeGame && !gameOver ? ' active' : ''}${bottomClock <= 10000 && !topActive && activeGame ? ' low' : ''}`}>
+                  {fmtClock(bottomClock)}
+                </span>
+              )}
+            </div>
+            {inReview && (
+              <div className="nav-controls">
+                <button className="nav-btn" onClick={() => setViewPly(0)}>⏮</button>
+                <button className="nav-btn" onClick={() => setViewPly((p) => Math.max(0, p - 1))}>◀</button>
+                <button className="nav-btn" onClick={() => setViewPly((p) => Math.min(displaySans.length, p + 1))}>▶</button>
+                <button className="nav-btn" onClick={() => setViewPly(displaySans.length)}>⏭</button>
+              </div>
+            )}
+          </div>
+        </div>
+        <div className="sidebar">
+          <div className="tabs">
+            <button className={`tab${tab === 'play' ? ' active' : ''}`} onClick={() => setTab('play')}>Play</button>
+            <button className={`tab${tab === 'review' ? ' active' : ''}`} onClick={() => setTab('review')}>Review</button>
+            <button className={`tab${tab === 'library' ? ' active' : ''}`} onClick={() => setTab('library')}>Library</button>
+          </div>
+          <div className="sidebar-body">
+            {tab === 'play' && (
+              activeGame || gameOver ? (
+                <>
+                  {gameOver && (
+                    <div className="game-banner">
+                      <div className="result">{gameOver.result}</div>
+                      <div className="reason">{gameOver.reason}</div>
+                      <button
+                        className="btn"
+                        style={{ width: '100%', marginBottom: 6 }}
+                        onClick={() => {
+                          const g = games.find((x) => x.id === lastGameIdRef.current) ?? games[0];
+                          if (g) openReview(g);
+                        }}
+                      >
+                        Review Game
+                      </button>
+                      <button className="btn secondary" style={{ width: '100%' }} onClick={() => { setActiveGame(false); setGameOver(null); }}>
+                        New Game
+                      </button>
+                    </div>
+                  )}
+                  {!gameOver && (
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <button className="btn secondary" style={{ flex: 1 }} onClick={() => endGame(playerColor === 'w' ? '0-1' : '1-0', 'Resignation')}>
+                        Resign
+                      </button>
+                      <button className="btn secondary" style={{ flex: 1 }} onClick={() => endGame('1/2-1/2', 'Draw by agreement')}>
+                        Draw
+                      </button>
+                    </div>
+                  )}
+                  <MoveList sans={displaySans} reviews={displayReviews} viewPly={viewPly} onSelect={setViewPly} />
+                </>
+              ) : (
+                <PlaySetup bot={bot} setBot={setBot} color={colorChoice} setColor={setColorChoice} tc={tc} setTc={setTc} onStart={startGame} />
+              )
+            )}
+            {tab === 'review' && (
+              reviewGame ? (
+                <>
+                  <ReviewPanel game={reviewGame} reviews={reviewData} evals={reviewEvals} progress={reviewProgress} onSelectPly={setViewPly} />
+                  <MoveList sans={displaySans} reviews={displayReviews} viewPly={viewPly} onSelect={setViewPly} />
+                </>
+              ) : (
+                <div className="review-panel">
+                  <h3>Game Review</h3>
+                  <div className="empty-moves">
+                    Finish a game against a bot, or pick a game from the Library, and a full chess.com-style review will be generated: move ratings, accuracy and an evaluation graph.
+                  </div>
+                  {games.length > 0 && (
+                    <button className="btn" style={{ width: '100%', marginTop: 10 }} onClick={() => openReview(games[0])}>
+                      Review last game
+                    </button>
+                  )}
+                </div>
+              )
+            )}
+            {tab === 'library' && <Library games={games} onOpen={openReview} onImport={importPgn} />}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
