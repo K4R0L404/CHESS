@@ -131,6 +131,20 @@ button { font-family: inherit; cursor: pointer; }
   box-shadow: 0 4px 24px rgba(0,0,0,0.45);
   flex-shrink: 1;
   min-width: 0;
+  position: relative;
+}
+.board-move-badge {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 5;
 }
 
 .player-bar {

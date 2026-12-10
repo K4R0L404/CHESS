@@ -590,6 +590,22 @@ export default function App() {
                 </div>
               )}
               <div className="board-wrap">
+                {inReview && selRev && viewPly > 0 && reviewGame?.ucis[viewPly - 1] && (() => {
+                  const to = reviewGame.ucis[viewPly - 1].slice(2, 4);
+                  const file = to.charCodeAt(0) - 97;
+                  const rank = parseInt(to[1], 10);
+                  const col = orientation === 'white' ? file : 7 - file;
+                  const row = orientation === 'white' ? 8 - rank : rank - 1;
+                  return (
+                    <div
+                      className="board-move-badge"
+                      style={{ left: `${(col + 0.5) * 12.5}%`, top: `${(row + 0.5) * 12.5}%` }}
+                      title={CLASS_LABEL[selRev.classification]}
+                    >
+                      <ClassIcon classification={selRev.classification} size={24} />
+                    </div>
+                  );
+                })()}
                 <Chessboard
                   options={{
                     id: 'main-board',
