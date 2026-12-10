@@ -75,14 +75,24 @@ button { font-family: inherit; cursor: pointer; }
 .btn.ghost:hover { color: var(--text); border-color: var(--text-dim); }
 .btn:disabled { opacity: 0.5; cursor: default; }
 .icon-btn {
-  width: 52px;
-  height: 42px;
-  font-size: 27px;
+  width: 56px;
+  height: 44px;
+  font-size: 36px;
   padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
 }
+
+/* ---------- Themed scrollbars ---------- */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #4a4744 #1e1c1a;
+}
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: #1e1c1a; }
+::-webkit-scrollbar-thumb { background: #4a4744; border-radius: 5px; }
+::-webkit-scrollbar-thumb:hover { background: #81b64c; }
 
 /* ---------- Layout ---------- */
 .main {
@@ -294,6 +304,7 @@ button { font-family: inherit; cursor: pointer; }
   min-height: 140px;
   overflow-y: auto;
   font-size: 14px;
+  position: relative;
 }
 .move-row {
   display: grid;

@@ -247,6 +247,19 @@ export default function App() {
     }
   }, [colorChoice, tc, bot, requestLiveEval, applyMove]);
 
+  // keyboard navigation: left/right arrows step through moves
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'TEXTAREA' || tag === 'INPUT') return;
+      const maxPly = inReview ? reviewGame?.sans.length ?? 0 : sans.length;
+      if (e.key === 'ArrowLeft') setViewPly((p) => Math.max(0, p - 1));
+      else if (e.key === 'ArrowRight') setViewPly((p) => Math.min(maxPly, p + 1));
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [inReview, reviewGame, sans.length]);
+
   // clock ticking
   useEffect(() => {
     if (!activeGame || gameOver || tc.baseSeconds === 0) return;
