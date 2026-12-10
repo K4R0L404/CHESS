@@ -389,6 +389,10 @@ export default function App() {
     }
   }
 
+  if (selectedSquare && canMoveNow()) {
+    squareStyles[selectedSquare] = { backgroundColor: 'rgba(255, 235, 59, 0.55)' };
+  }
+
   if (settings.showLegalMoveDots && selectedSquare && canMoveNow()) {
     const legal = chessRef.current.moves({ square: selectedSquare as any, verbose: true }) as Move[];
     for (const mv of legal) {
