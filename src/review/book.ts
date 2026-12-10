@@ -11,6 +11,7 @@ const BOOK_LINES: string[][] = [
   ['e2e4', 'd7d5'], // Scandinavian
   ['e2e4', 'g8f6'], // Alekhine
   ['e2e4', 'd7d6'], // Pirc
+  ['e2e4', 'a7a6'], // St. George / Baltic
   ['d2d4', 'd7d5', 'c2c4'], // Queen's Gambit
   ['d2d4', 'd7d5', 'g1f3', 'g8f6', 'c2c4'], // QGD main
   ['d2d4', 'g8f6', 'c2c4', 'e7e6'], // Nimzo-Indian

@@ -112,8 +112,9 @@ export function classifyMove(ctx: ClassifyContext): Classification {
     return 'brilliant';
   }
 
-  // Miss: opponent just made a real error and this move fails to capitalize.
-  if (prevClass && ['inaccuracy', 'mistake', 'blunder'].includes(prevClass) && lossCp <= 25 && after - before < 80) {
+  // Miss: opponent just made a real error and this move fails to punish it
+  // (costs >= ~0.3 pawns vs the best move, but is not a blunder itself).
+  if (prevClass && ['inaccuracy', 'mistake', 'blunder'].includes(prevClass) && lossCp >= 30 && lossCp < 500) {
     return 'miss';
   }
 

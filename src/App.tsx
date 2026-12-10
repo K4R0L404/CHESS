@@ -24,7 +24,7 @@ import Library from './components/Library';
 
 type Tab = 'play' | 'review' | 'library';
 
-const ANALYSIS_VERSION = 3;
+const ANALYSIS_VERSION = 4;
 
 const uciToMove = (u: string) => ({
   from: u.slice(0, 2),
