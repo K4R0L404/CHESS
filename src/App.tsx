@@ -95,8 +95,21 @@ export default function App() {
       const fetched: StoredGame[] = [];
       for (const url of (archives as string[]).slice(-3)) {
         try {
-          const t = await (await fetch(url)).text();
-          if (typeof t === 'string') fetched.push(...parsePgnGames(t, 'chess.com'));
+          const res = await fetch(url);
+          const ct = res.headers.get('content-type') || '';
+          if (ct.includes('json')) {
+            const data: unknown = await res.json();
+            const list = Array.isArray(data) ? data : (data as { games?: unknown[] })?.games;
+            if (Array.isArray(list)) {
+              for (const g of list) {
+                const pgn = (g as { pgn?: string })?.pgn;
+                if (pgn) fetched.push(...parsePgnGames(pgn, 'chess.com'));
+              }
+            }
+          } else {
+            const t = await res.text();
+            if (typeof t === 'string') fetched.push(...parsePgnGames(t, 'chess.com'));
+          }
         } catch {
           /* skip a bad archive */
         }
