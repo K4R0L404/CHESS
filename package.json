@@ -44,7 +44,9 @@
       "!node_modules/stockfish/bin/stockfish-19-asm.js"
     ],
     "linux": {
-      "target": ["AppImage"],
+      "target": [
+        "AppImage"
+      ],
       "category": "Game",
       "icon": "public/icon.png"
     }
