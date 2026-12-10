@@ -3,7 +3,42 @@
 const { app, BrowserWindow, ipcMain, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
+const { execFile } = require('child_process');
 const initEngine = require('stockfish');
+
+// When running as an AppImage, register the app in the desktop menu on first run
+// (desktop entry + hicolor icon), so it shows up in the app gallery automatically.
+function integrateDesktop() {
+  try {
+    if (!process.env.APPIMAGE) return;
+    const flag = path.join(app.getPath('userData'), '.desktop-integrated');
+    if (fs.existsSync(flag)) return;
+    const home = os.homedir();
+    const appsDir = path.join(home, '.local', 'share', 'applications');
+    const iconDir = path.join(home, '.local', 'share', 'icons', 'hicolor', '512x512', 'apps');
+    fs.mkdirSync(appsDir, { recursive: true });
+    fs.mkdirSync(iconDir, { recursive: true });
+    const desktop = [
+      '[Desktop Entry]',
+      'Name=Chess Mastery',
+      `Exec="${process.env.APPIMAGE}" --no-sandbox %U`,
+      'Terminal=false',
+      'Type=Application',
+      'Icon=chess-mastery',
+      'Comment=Chess app with integrated engines, bots and chess.com-style game review',
+      'Categories=Game;BoardGame;',
+      '',
+    ].join('\n');
+    fs.writeFileSync(path.join(appsDir, 'chess-mastery.desktop'), desktop, { mode: 0o644 });
+    const iconSrc = path.join(path.dirname(process.execPath), 'chess-mastery.png');
+    if (fs.existsSync(iconSrc)) fs.copyFileSync(iconSrc, path.join(iconDir, 'chess-mastery.png'));
+    execFile('update-desktop-database', [appsDir], () => {});
+    fs.writeFileSync(flag, '1');
+  } catch {
+    /* best effort */
+  }
+}
 
 const PIECE_TYPES = ['wK', 'wQ', 'wR', 'wB', 'wN', 'wP', 'bK', 'bQ', 'bR', 'bB', 'bN', 'bP'];
 
@@ -175,6 +210,7 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  integrateDesktop();
   getEngine();
   ipcMain.handle('engine:analyze', (_e, args) => analyze(args.fen, args.depth || 12));
   ipcMain.handle('engine:botMove', (_e, args) => botMove(args.fen, args.elo, args.movetime || 500));
