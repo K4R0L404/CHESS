@@ -2,6 +2,7 @@ import { Chess, type Move } from 'chess.js';
 import type { StoredGame } from '../types';
 
 export function splitPgn(text: string): string[] {
+  if (typeof text !== 'string') return [];
   const parts = text.split(/^\[Event /m);
   const games: string[] = [];
   for (const p of parts) {

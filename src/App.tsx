@@ -87,11 +87,16 @@ export default function App() {
     try {
       const r = await fetch(`https://api.chess.com/pub/player/${encodeURIComponent(username)}/games/archives`);
       if (!r.ok) throw new Error(r.status === 404 ? 'User not found' : `HTTP ${r.status}`);
-      const archives: string[] = await r.json();
+      const archives: unknown = await r.json();
+      if (!Array.isArray(archives)) throw new Error('Unexpected API response');
       const fetched: StoredGame[] = [];
-      for (const url of archives.slice(-3)) {
-        const t = await (await fetch(url)).text();
-        fetched.push(...parsePgnGames(t, 'chess.com'));
+      for (const url of (archives as string[]).slice(-3)) {
+        try {
+          const t = await (await fetch(url)).text();
+          if (typeof t === 'string') fetched.push(...parsePgnGames(t, 'chess.com'));
+        } catch {
+          /* skip a bad archive */
+        }
       }
       fetched.sort((a, b) => b.date - a.date);
       setCcGames(fetched.slice(0, 200));
