@@ -48,6 +48,7 @@ function parsePv(info) {
 function analyze(fen, depth) {
   return enqueue(() => new Promise((resolve, reject) => {
     const eng = getEngine();
+    const blackToMove = fen.split(' ')[1] === 'b';
     let lastInfo = null;
     const timer = setTimeout(() => {
       pending = null;
@@ -60,9 +61,12 @@ function analyze(fen, depth) {
         if (/^bestmove/.test(line)) {
           clearTimeout(timer);
           pending = null;
+          let score = parseScore(lastInfo);
+          // UCI scores are from the side-to-move perspective; normalize to White.
+          if (blackToMove) score = { type: score.type, value: -score.value };
           resolve({
             bestMove: parseBest(line),
-            score: parseScore(lastInfo),
+            score,
             pv: parsePv(lastInfo),
           });
         }
