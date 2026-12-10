@@ -3,6 +3,8 @@ export interface AppSettings {
   showEvalBarInPlay: boolean;
   showEvalBarInReview: boolean;
   analysisDepth: number;
+  boardTheme: string;
+  pieceSet: string;
 }
 
 export const ANALYSIS_DEPTHS = [14, 16, 18, 19, 20];
@@ -12,6 +14,8 @@ const DEFAULTS: AppSettings = {
   showEvalBarInPlay: false,
   showEvalBarInReview: true,
   analysisDepth: 16,
+  boardTheme: 'green',
+  pieceSet: 'cburnett',
 };
 
 const KEY = 'chess-mastery-settings';

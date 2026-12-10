@@ -2,7 +2,40 @@
 
 const { app, BrowserWindow, ipcMain } = require('electron');
 const path = require('path');
+const fs = require('fs');
 const initEngine = require('stockfish');
+
+const PIECE_TYPES = ['wK', 'wQ', 'wR', 'wB', 'wN', 'wP', 'bK', 'bQ', 'bR', 'bB', 'bN', 'bP'];
+
+function piecePacksDir() {
+  return path.join(app.getPath('userData'), 'piece-packs');
+}
+
+function listPacks() {
+  try {
+    return fs
+      .readdirSync(piecePacksDir(), { withFileTypes: true })
+      .filter((d) => d.isDirectory())
+      .map((d) => d.name);
+  } catch {
+    return [];
+  }
+}
+
+function packFiles(name) {
+  const dir = path.join(piecePacksDir(), name);
+  const out = {};
+  for (const p of PIECE_TYPES) {
+    for (const ext of ['.png', '.svg', '.webp']) {
+      const f = path.join(dir, p + ext);
+      if (fs.existsSync(f)) {
+        out[p] = f;
+        break;
+      }
+    }
+  }
+  return out;
+}
 
 let win = null;
 let engine = null;
@@ -146,6 +179,8 @@ app.whenReady().then(() => {
   ipcMain.handle('engine:analyze', (_e, args) => analyze(args.fen, args.depth || 12));
   ipcMain.handle('engine:botMove', (_e, args) => botMove(args.fen, args.elo, args.movetime || 500));
   ipcMain.handle('engine:review', (_e, args) => review(args.fens, args.depth || 14));
+  ipcMain.handle('pieces:listPacks', () => listPacks());
+  ipcMain.handle('pieces:packFiles', (_e, name) => packFiles(String(name)));
   createWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

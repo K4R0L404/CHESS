@@ -15,6 +15,8 @@ import ClassIcon from './components/ClassIcon';
 import type { StoredGame } from './types';
 import { loadGames, saveGames } from './types';
 import { loadSettings, saveSettings, type AppSettings } from './settings';
+import { BOARD_THEMES } from './themes';
+import { makePackPieces, makeUnicodePieces, type PieceRenderers } from './pieces';
 import SettingsModal from './components/SettingsModal';
 import EvalBar from './components/EvalBar';
 import MoveList from './components/MoveList';
@@ -75,6 +77,26 @@ export default function App() {
   const [games, setGames] = useState<StoredGame[]>(() => loadGames());
   const [settings, setSettings] = useState<AppSettings>(() => loadSettings());
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [packs, setPacks] = useState<string[]>([]);
+  const [packFiles, setPackFiles] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    engineApi.listPacks().then(setPacks).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (settings.pieceSet && settings.pieceSet !== 'cburnett' && settings.pieceSet !== 'unicode') {
+      engineApi.packFiles(settings.pieceSet).then(setPackFiles).catch(() => setPackFiles({}));
+    }
+  }, [settings.pieceSet]);
+
+  const boardTheme = BOARD_THEMES.find((t) => t.id === settings.boardTheme) ?? BOARD_THEMES[0];
+
+  const piecesOption = useMemo<PieceRenderers | undefined>(() => {
+    if (settings.pieceSet === 'unicode') return makeUnicodePieces();
+    if (settings.pieceSet !== 'cburnett' && Object.keys(packFiles).length > 0) return makePackPieces(packFiles);
+    return undefined;
+  }, [settings.pieceSet, packFiles]);
 
   const updateSettings = useCallback((s: AppSettings) => {
     setSettings(s);
@@ -518,8 +540,9 @@ export default function App() {
                     },
                     allowDragging: canMoveNow(),
                     boardStyle: { backgroundColor: 'transparent' },
-                    lightSquareStyle: { backgroundColor: '#ebecd0' },
-                    darkSquareStyle: { backgroundColor: '#739552' },
+                    lightSquareStyle: { backgroundColor: boardTheme.light },
+                    darkSquareStyle: { backgroundColor: boardTheme.dark },
+                    pieces: piecesOption,
                     squareStyles,
                     arrows,
                     animationDurationInMs: 150,
@@ -631,7 +654,7 @@ export default function App() {
         </div>
       </div>
       {settingsOpen && (
-        <SettingsModal settings={settings} onChange={updateSettings} onClose={() => setSettingsOpen(false)} />
+        <SettingsModal settings={settings} packs={packs} onChange={updateSettings} onClose={() => setSettingsOpen(false)} />
       )}
     </div>
   );

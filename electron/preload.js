@@ -11,4 +11,6 @@ contextBridge.exposeInMainWorld('engine', {
     ipcRenderer.on('engine:review-progress', listener);
     return () => ipcRenderer.removeListener('engine:review-progress', listener);
   },
+  listPacks: () => ipcRenderer.invoke('pieces:listPacks'),
+  packFiles: (name) => ipcRenderer.invoke('pieces:packFiles', name),
 });

@@ -22,6 +22,8 @@ declare global {
       botMove: (fen: string, elo: number, movetime: number) => Promise<BotMoveResult>;
       review: (fens: string[], depth: number) => Promise<AnalysisResult[]>;
       onReviewProgress: (cb: (p: { index: number; total: number; result: AnalysisResult }) => void) => () => void;
+      listPacks: () => Promise<string[]>;
+      packFiles: (name: string) => Promise<Record<string, string>>;
     };
   }
 }
@@ -32,4 +34,6 @@ export const engineApi = {
   review: (fens: string[], depth: number) => window.engine.review(fens, depth),
   onReviewProgress: (cb: (p: { index: number; total: number; result: AnalysisResult }) => void) =>
     window.engine.onReviewProgress(cb),
+  listPacks: () => window.engine.listPacks(),
+  packFiles: (name: string) => window.engine.packFiles(name),
 };
