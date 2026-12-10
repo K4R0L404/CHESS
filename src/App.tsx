@@ -46,6 +46,7 @@ export default function App() {
   const savedRef = useRef(false);
   const activeGameRef = useRef(false);
   const lastGameIdRef = useRef<string | null>(null);
+  const playerColorRef = useRef<'w' | 'b'>('w');
 
   const [tab, setTab] = useState<Tab>('play');
   const [fens, setFens] = useState<string[]>([new Chess().fen()]);
@@ -156,7 +157,7 @@ export default function App() {
       setClocks((prev) => ({ ...prev, [mover]: prev[mover] + tc.incrementSeconds * 1000 }));
     }
     requestLiveEval(c.fen());
-    if (!checkGameEnd() && c.turn() !== playerColor && activeGameRef.current) {
+    if (!checkGameEnd() && c.turn() !== playerColorRef.current && activeGameRef.current) {
       const id = gameIdRef.current;
       setBotThinking(true);
       const movetime = Math.max(250, Math.min(900, 1600 - bot.elo / 3));
@@ -174,7 +175,7 @@ export default function App() {
         })
         .catch(() => setBotThinking(false));
     }
-  }, [bot, playerColor, tc, requestLiveEval, checkGameEnd]);
+  }, [bot, tc, requestLiveEval, checkGameEnd]);
 
   activeGameRef.current = activeGame;
 
@@ -185,9 +186,9 @@ export default function App() {
       !inReview &&
       !botThinking &&
       viewPly === sans.length &&
-      chessRef.current.turn() === playerColor
+      chessRef.current.turn() === playerColorRef.current
     );
-  }, [activeGame, gameOver, inReview, botThinking, viewPly, sans.length, playerColor]);
+  }, [activeGame, gameOver, inReview, botThinking, viewPly, sans.length]);
 
   const tryMove = useCallback((from: string, to: string): boolean => {
     if (!canMoveNow()) return false;
@@ -221,6 +222,7 @@ export default function App() {
     setReviewData(null);
     setReviewEvals([]);
     setReviewProgress(null);
+    playerColorRef.current = color;
     setPlayerColor(color);
     const base = tc.baseSeconds * 1000;
     setClocks({ w: base, b: base });
