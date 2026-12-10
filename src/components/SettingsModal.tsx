@@ -1,5 +1,5 @@
 import React from 'react';
-import type { AppSettings } from '../settings';
+import { ANALYSIS_DEPTHS, type AppSettings } from '../settings';
 
 interface Props {
   settings: AppSettings;
@@ -7,7 +7,9 @@ interface Props {
   onClose: () => void;
 }
 
-const ROWS: { key: keyof AppSettings; label: string; desc: string }[] = [
+type BoolKey = 'showLegalMoveDots' | 'showEvalBarInPlay' | 'showEvalBarInReview';
+
+const ROWS: { key: BoolKey; label: string; desc: string }[] = [
   { key: 'showLegalMoveDots', label: 'Legal move dots', desc: 'Show dots on legal target squares when you select a piece' },
   { key: 'showEvalBarInPlay', label: 'Eval bar during play', desc: 'Show the evaluation bar while playing against a bot' },
   { key: 'showEvalBarInReview', label: 'Eval bar in review', desc: 'Show the evaluation bar in game review (can also be toggled on the bar itself)' },
@@ -37,6 +39,23 @@ export default function SettingsModal({ settings, onChange, onClose }: Props) {
             </button>
           </div>
         ))}
+        <div className="setting-row">
+          <div>
+            <div className="setting-label">Review analysis depth</div>
+            <div className="setting-desc">Higher = closer to chess.com's review, but slower (full Stockfish network)</div>
+          </div>
+          <div className="option-row">
+            {ANALYSIS_DEPTHS.map((d) => (
+              <button
+                key={d}
+                className={`chip${settings.analysisDepth === d ? ' selected' : ''}`}
+                onClick={() => onChange({ ...settings, analysisDepth: d })}
+              >
+                {d}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   );

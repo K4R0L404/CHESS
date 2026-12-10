@@ -2,12 +2,16 @@ export interface AppSettings {
   showLegalMoveDots: boolean;
   showEvalBarInPlay: boolean;
   showEvalBarInReview: boolean;
+  analysisDepth: number;
 }
+
+export const ANALYSIS_DEPTHS = [14, 16, 20];
 
 const DEFAULTS: AppSettings = {
   showLegalMoveDots: true,
   showEvalBarInPlay: false,
   showEvalBarInReview: true,
+  analysisDepth: 16,
 };
 
 const KEY = 'chess-mastery-settings';

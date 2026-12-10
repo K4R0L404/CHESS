@@ -307,7 +307,7 @@ export default function App() {
     setReviewProgress({ done: 0, total: rf.length });
     const off = engineApi.onReviewProgress((p) => setReviewProgress({ done: p.index + 1, total: p.total }));
     try {
-      const results = await engineApi.review(rf, 14);
+      const results = await engineApi.review(rf, settings.analysisDepth);
       off();
       const reviews = buildReview(results, g.sans, g.ucis);
       const evals = results.map((r) => scoreToCp(r.score));
@@ -324,7 +324,7 @@ export default function App() {
       off();
       setReviewProgress(null);
     }
-  }, []);
+  }, [settings.analysisDepth]);
 
   const importPgn = useCallback((pgn: string): string | null => {
     if (!pgn.trim()) return 'Paste a PGN first.';

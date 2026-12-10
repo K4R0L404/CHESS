@@ -11,7 +11,7 @@ let pending = null; // { onLine, timer }
 
 function getEngine() {
   if (!engine) {
-    engine = initEngine('lite-single', (line) => {
+    engine = initEngine('single', (line) => {
       if (pending && pending.onLine) pending.onLine(line);
     });
     engine.processCommand('uci');
