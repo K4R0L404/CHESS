@@ -214,8 +214,17 @@ button { font-family: inherit; cursor: pointer; }
 .tab.active { color: var(--text); border-bottom-color: var(--green); }
 .sidebar-body {
   flex: 1;
-  overflow-y: auto;
+  min-height: 0;
+  overflow: hidden;
   padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.sidebar-top {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -281,8 +290,8 @@ button { font-family: inherit; cursor: pointer; }
   background: var(--panel-2);
   border-radius: 8px;
   padding: 8px;
-  flex: 1;
-  min-height: 120px;
+  flex: 0 0 240px;
+  min-height: 140px;
   overflow-y: auto;
   font-size: 14px;
 }

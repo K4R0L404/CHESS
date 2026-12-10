@@ -527,6 +527,7 @@ export default function App() {
             <button className={`tab${tab === 'library' ? ' active' : ''}`} onClick={() => setTab('library')}>Library</button>
           </div>
           <div className="sidebar-body">
+            <div className="sidebar-top">
             {tab === 'play' && (
               activeGame || gameOver ? (
                 <>
@@ -559,7 +560,6 @@ export default function App() {
                       </button>
                     </div>
                   )}
-                  <MoveList sans={displaySans} reviews={displayReviews} viewPly={viewPly} onSelect={setViewPly} />
                 </>
               ) : (
                 <PlaySetup bot={bot} setBot={setBot} color={colorChoice} setColor={setColorChoice} tc={tc} setTc={setTc} onStart={startGame} />
@@ -581,7 +581,6 @@ export default function App() {
                       )}
                     </div>
                   )}
-                  <MoveList sans={displaySans} reviews={displayReviews} viewPly={viewPly} onSelect={setViewPly} />
                 </>
               ) : (
                 <div className="review-panel">
@@ -598,6 +597,10 @@ export default function App() {
               )
             )}
             {tab === 'library' && <Library games={games} onOpen={openReview} onImport={importPgn} />}
+            </div>
+            {((tab === 'play' && (activeGame || gameOver)) || (tab === 'review' && reviewGame)) && (
+              <MoveList sans={displaySans} reviews={displayReviews} viewPly={viewPly} onSelect={setViewPly} />
+            )}
           </div>
         </div>
       </div>

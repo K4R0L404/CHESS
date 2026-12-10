@@ -73,6 +73,10 @@ export function classifyMove(
 ): Classification {
   const before = mover === 'w' ? beforeCp : -beforeCp;
   const after = mover === 'w' ? afterCp : -afterCp;
+  // Centipawn loss first: in already-lost positions the win-probability curve
+  // is flat, so a mate blunder would otherwise look like a small swing.
+  const lossCp = before - after;
+  if (lossCp >= 500) return 'blunder';
   const wpBefore = winProbWhite(before);
   const wpAfter = winProbWhite(after);
   const loss = wpBefore - wpAfter;
