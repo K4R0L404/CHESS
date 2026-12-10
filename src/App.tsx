@@ -12,6 +12,7 @@ import {
   type MoveReview,
 } from './review/analysis';
 import ClassIcon from './components/ClassIcon';
+import { parsePgnGames } from './lib/pgn';
 import type { StoredGame } from './types';
 import { loadGames, saveGames } from './types';
 import { loadSettings, saveSettings, type AppSettings } from './settings';
@@ -75,6 +76,39 @@ export default function App() {
   const [reviewProgress, setReviewProgress] = useState<{ done: number; total: number } | null>(null);
 
   const [games, setGames] = useState<StoredGame[]>(() => loadGames());
+  const [ccGames, setCcGames] = useState<StoredGame[]>([]);
+  const [customGames, setCustomGames] = useState<StoredGame[]>([]);
+  const [ccLoading, setCcLoading] = useState(false);
+  const [ccError, setCcError] = useState<string | null>(null);
+
+  const fetchChessCom = useCallback(async (username: string) => {
+    setCcLoading(true);
+    setCcError(null);
+    try {
+      const r = await fetch(`https://api.chess.com/pub/player/${encodeURIComponent(username)}/games/archives`);
+      if (!r.ok) throw new Error(r.status === 404 ? 'User not found' : `HTTP ${r.status}`);
+      const archives: string[] = await r.json();
+      const fetched: StoredGame[] = [];
+      for (const url of archives.slice(-3)) {
+        const t = await (await fetch(url)).text();
+        fetched.push(...parsePgnGames(t, 'chess.com'));
+      }
+      fetched.sort((a, b) => b.date - a.date);
+      setCcGames(fetched.slice(0, 200));
+    } catch (e) {
+      setCcError(e instanceof Error ? e.message : 'Fetch failed');
+    } finally {
+      setCcLoading(false);
+    }
+  }, []);
+
+  const importPgnFile = useCallback(async () => {
+    const res = await engineApi.importPgnFile();
+    if (!res) return;
+    const parsed = parsePgnGames(res.text, res.name);
+    if (parsed.length === 0) return;
+    setCustomGames((prev) => [...parsed, ...prev].slice(0, 300));
+  }, []);
   const [settings, setSettings] = useState<AppSettings>(() => loadSettings());
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [packs, setPacks] = useState<string[]>([]);
@@ -658,7 +692,19 @@ export default function App() {
                 </div>
               )
             )}
-            {tab === 'library' && <Library games={games} onOpen={openReview} onImport={importPgn} />}
+            {tab === 'library' && (
+              <Library
+                games={games}
+                ccGames={ccGames}
+                customGames={customGames}
+                ccLoading={ccLoading}
+                ccError={ccError}
+                onOpen={openReview}
+                onImport={importPgn}
+                onImportFile={importPgnFile}
+                onFetchChessCom={fetchChessCom}
+              />
+            )}
             </div>
             {((tab === 'play' && (activeGame || gameOver)) || (tab === 'review' && reviewGame)) && (
               <MoveList sans={displaySans} reviews={displayReviews} viewPly={viewPly} onSelect={setViewPly} />

@@ -25,6 +25,7 @@ declare global {
       listPacks: () => Promise<string[]>;
       packFiles: (name: string) => Promise<Record<string, string>>;
       importPack: () => Promise<string | null>;
+      importPgnFile: () => Promise<{ name: string; text: string } | null>;
     };
   }
 }
@@ -38,4 +39,5 @@ export const engineApi = {
   listPacks: () => window.engine.listPacks(),
   packFiles: (name: string) => window.engine.packFiles(name),
   importPack: () => window.engine.importPack(),
+  importPgnFile: () => window.engine.importPgnFile(),
 };

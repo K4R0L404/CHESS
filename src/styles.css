@@ -498,6 +498,13 @@ button { font-family: inherit; cursor: pointer; }
   padding: 0;
 }
 .swatch.selected { border-color: var(--green); }
+.pgn-input {
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 13px;
+}
 .piece-select {
   background: var(--panel-2);
   color: var(--text);

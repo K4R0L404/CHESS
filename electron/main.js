@@ -181,6 +181,16 @@ app.whenReady().then(() => {
   ipcMain.handle('engine:review', (_e, args) => review(args.fens, args.depth || 14));
   ipcMain.handle('pieces:listPacks', () => listPacks());
   ipcMain.handle('pieces:packFiles', (_e, name) => packFiles(String(name)));
+  ipcMain.handle('db:importFile', async () => {
+    if (!win) return null;
+    const r = await dialog.showOpenDialog(win, {
+      title: 'Import PGN database',
+      properties: ['openFile'],
+      filters: [{ name: 'PGN', extensions: ['pgn'] }],
+    });
+    if (r.canceled || r.filePaths.length === 0) return null;
+    return { name: path.basename(r.filePaths[0]), text: fs.readFileSync(r.filePaths[0], 'utf8') };
+  });
   ipcMain.handle('pieces:importPack', async () => {
     if (!win) return null;
     const r = await dialog.showOpenDialog(win, {
