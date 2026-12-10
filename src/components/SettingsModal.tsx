@@ -43,6 +43,7 @@ export default function SettingsModal({ settings, onChange, onClose }: Props) {
           <div>
             <div className="setting-label">Review analysis depth</div>
             <div className="setting-desc">Higher = closer to chess.com's review, but slower (full Stockfish network)</div>
+
           </div>
           <div className="option-row">
             {ANALYSIS_DEPTHS.map((d) => (

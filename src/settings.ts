@@ -5,7 +5,7 @@ export interface AppSettings {
   analysisDepth: number;
 }
 
-export const ANALYSIS_DEPTHS = [14, 16, 20];
+export const ANALYSIS_DEPTHS = [14, 16, 18, 19, 20];
 
 const DEFAULTS: AppSettings = {
   showLegalMoveDots: true,
