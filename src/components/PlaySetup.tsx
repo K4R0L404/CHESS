@@ -34,9 +34,13 @@ export default function PlaySetup({ bot, setBot, color, setColor, tc, setTc, onS
       </div>
       <h3 style={{ marginTop: 14 }}>Play as</h3>
       <div className="color-pick">
-        <button className={`color-btn${color === 'w' ? ' selected' : ''}`} onClick={() => setColor('w')} title="White">♔</button>
+        <button className={`color-btn${color === 'w' ? ' selected' : ''}`} onClick={() => setColor('w')} title="White">
+          <img src="color-white.png" alt="White" />
+        </button>
         <button className={`color-btn${color === 'random' ? ' selected' : ''}`} onClick={() => setColor('random')} title="Random">🎲</button>
-        <button className={`color-btn${color === 'b' ? ' selected' : ''}`} onClick={() => setColor('b')} title="Black">♚</button>
+        <button className={`color-btn${color === 'b' ? ' selected' : ''}`} onClick={() => setColor('b')} title="Black">
+          <img src="color-black.png" alt="Black" />
+        </button>
       </div>
       <h3 style={{ marginTop: 14 }}>Time control</h3>
       <div className="option-row">

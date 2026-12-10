@@ -302,9 +302,21 @@ button { font-family: inherit; cursor: pointer; }
   background: var(--panel-2);
   border: 2px solid transparent;
   border-radius: 8px;
-  padding: 10px;
-  font-size: 22px;
+  padding: 8px;
+  font-size: 34px;
   color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 76px;
+}
+.color-btn img {
+  height: 60px;
+  width: 60px;
+  object-fit: contain;
+  background: #f5f5f5;
+  border-radius: 8px;
+  padding: 3px;
 }
 .color-btn.selected { border-color: var(--green); }
 .start-btn { width: 100%; padding: 12px; font-size: 15px; }
