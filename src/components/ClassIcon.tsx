@@ -4,12 +4,15 @@ import { CLASS_COLOR, CLASS_ICON } from '../review/analysis';
 
 const FILES: Partial<Record<Classification, string>> = {
   brilliant: 'Brilliant.png',
+  great: 'Great.png',
   best: 'Best.png',
   excellent: 'Excellent.png',
   good: 'Good.png',
+  book: 'Book.png',
   inaccuracy: 'Inaccuracy.png',
   mistake: 'Mistake.png',
   blunder: 'Blunder.png',
+  miss: 'Miss.png',
 };
 
 export default function ClassIcon({ classification, size = 14 }: { classification: Classification; size?: number }) {

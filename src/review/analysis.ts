@@ -1,52 +1,68 @@
 import type { AnalysisResult, EngineScore } from '../engine/api';
+import { isBookMove } from './book';
 
 export type Classification =
   | 'brilliant'
+  | 'great'
   | 'best'
   | 'excellent'
   | 'good'
+  | 'book'
   | 'inaccuracy'
   | 'mistake'
-  | 'blunder';
+  | 'blunder'
+  | 'miss';
 
 export const CLASS_ORDER: Classification[] = [
   'brilliant',
+  'great',
   'best',
   'excellent',
   'good',
+  'book',
   'inaccuracy',
   'mistake',
   'blunder',
+  'miss',
 ];
 
 export const CLASS_LABEL: Record<Classification, string> = {
   brilliant: 'Brilliant',
+  great: 'Great',
   best: 'Best',
   excellent: 'Excellent',
   good: 'Good',
+  book: 'Book',
   inaccuracy: 'Inaccuracy',
   mistake: 'Mistake',
   blunder: 'Blunder',
+  miss: 'Miss',
 };
 
 export const CLASS_ICON: Record<Classification, string> = {
   brilliant: '◆',
+  great: '!',
   best: '!',
   excellent: '✔',
   good: '✓',
+  book: '📖',
   inaccuracy: '?!',
   mistake: '?',
   blunder: '??',
+  miss: '⊘',
 };
 
 export const CLASS_COLOR: Record<Classification, string> = {
   brilliant: '#22b8b0',
+  great: '#81b64c',
   best: '#81b64c',
   excellent: '#a3c14a',
   good: '#5b9bd5',
+  book: '#b0aca6',
   inaccuracy: '#e6c229',
   mistake: '#e8833a',
   blunder: '#d64545',
+  miss: '#b06fd6',
 };
 
 // White-perspective centipawn value; mate maps to a large signed value.
@@ -58,40 +74,59 @@ export function scoreToCp(score: EngineScore | null | undefined): number {
   return Math.max(-10000, Math.min(10000, score.value));
 }
 
-// Probability (0..1) that White wins/draws-better, logistic fit (lichess-style).
+// Probability (0..1) that White is better, logistic fit (lichess-style).
 export function winProbWhite(cpWhite: number): number {
   return 1 / (1 + Math.exp(-0.00368208 * cpWhite));
 }
 
-export function classifyMove(
-  beforeCp: number,
-  afterCp: number,
-  mover: 'w' | 'b',
-  playedUci: string,
-  bestUci: string | null,
-  san: string,
-): Classification {
+export interface ClassifyContext {
+  beforeCp: number; // white-perspective cp before the move
+  afterCp: number; // white-perspective cp after the move
+  mover: 'w' | 'b';
+  playedUci: string;
+  bestUci: string | null;
+  san: string;
+  ply: number; // 0-based half-move index
+  ucis: string[]; // full game uci list
+  prevClass: Classification | null; // classification of the opponent's previous move
+}
+
+export function classifyMove(ctx: ClassifyContext): Classification {
+  const { beforeCp, afterCp, mover, playedUci, bestUci, san, ply, ucis, prevClass } = ctx;
   const before = mover === 'w' ? beforeCp : -beforeCp;
   const after = mover === 'w' ? afterCp : -afterCp;
-  // Centipawn loss first: in already-lost positions the win-probability curve
-  // is flat, so a mate blunder would otherwise look like a small swing.
   const lossCp = before - after;
+
+  // Book: established opening theory.
+  if (isBookMove(ucis, ply)) return 'book';
+
+  // Blunder floor: losing >= ~5 pawns or getting mated is always a blunder,
+  // even in already-lost positions where win-probability is flat.
   if (lossCp >= 500) return 'blunder';
+
+  const isForcingOrCapture = /x/.test(san) || /\+/.test(san) || /#/.test(san);
+
+  // Brilliant: a forcing sacrifice that is not the engine pick but holds up,
+  // and not in an already completely winning position.
+  if (bestUci && playedUci !== bestUci && lossCp <= 15 && isForcingOrCapture && after >= before - 20 && before < 300) {
+    return 'brilliant';
+  }
+
+  // Miss: opponent just made a real error and this move fails to capitalize.
+  if (prevClass && ['inaccuracy', 'mistake', 'blunder'].includes(prevClass) && lossCp <= 25 && after - before < 80) {
+    return 'miss';
+  }
+
+  // Great: near-best move that was critical because the mover was already worse.
+  if (bestUci && playedUci !== bestUci && lossCp <= 25 && before <= -80) {
+    return 'great';
+  }
+
+  if (playedUci === bestUci || lossCp <= 10) return 'best';
+
   const wpBefore = winProbWhite(before);
   const wpAfter = winProbWhite(after);
   const loss = wpBefore - wpAfter;
-
-  const isSacrificeOrForcing = /x/.test(san) || /\+/.test(san) || /#/.test(san);
-  if (
-    bestUci &&
-    playedUci !== bestUci &&
-    loss <= 0.015 &&
-    isSacrificeOrForcing &&
-    after >= before - 20 // at most ~0.2 pawns worse for the mover
-  ) {
-    return 'brilliant';
-  }
-  if (loss <= 0.01) return 'best';
   if (loss <= 0.03) return 'excellent';
   if (loss <= 0.08) return 'good';
   if (loss <= 0.15) return 'inaccuracy';
@@ -119,17 +154,30 @@ export interface MoveReview {
 export function buildReview(analyses: AnalysisResult[], sans: string[], ucis: string[]): MoveReview[] {
   const cps = analyses.map((a) => scoreToCp(a.score));
   const out: MoveReview[] = [];
+  let prevClass: Classification | null = null;
   for (let i = 0; i < sans.length; i++) {
     const mover: 'w' | 'b' = i % 2 === 0 ? 'w' : 'b';
     const beforeCp = cps[i] ?? 0;
     const afterCp = cps[i + 1] ?? beforeCp;
+    const classification = classifyMove({
+      beforeCp,
+      afterCp,
+      mover,
+      playedUci: ucis[i],
+      bestUci: analyses[i]?.bestMove ?? null,
+      san: sans[i],
+      ply: i,
+      ucis,
+      prevClass,
+    });
     out.push({
-      classification: classifyMove(beforeCp, afterCp, mover, ucis[i], analyses[i]?.bestMove ?? null, sans[i]),
+      classification,
       accuracy: moveAccuracy(beforeCp, afterCp, mover),
       evalBefore: beforeCp,
       evalAfter: afterCp,
       bestMove: analyses[i]?.bestMove ?? null,
     });
+    prevClass = classification;
   }
   return out;
 }
