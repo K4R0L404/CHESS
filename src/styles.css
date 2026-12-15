@@ -97,19 +97,20 @@ button { font-family: inherit; cursor: pointer; }
 /* ---------- Layout ---------- */
 .main {
   display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
   height: calc(100% - 56px);
   padding: 16px;
   gap: 16px;
-  overflow: hidden;
+  overflow-y: auto;
 }
 .board-area {
-  flex: 1;
+  flex: 1 1 340px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   min-width: 0;
-  overflow: hidden;
 }
 .board-column {
   display: flex;
@@ -123,14 +124,13 @@ button { font-family: inherit; cursor: pointer; }
   gap: 8px;
 }
 .board-wrap {
-  width: min(calc(100vh - 250px), 62vw);
+  width: min(100%, calc(100vh - 260px), calc(100vw - 460px));
   max-width: 720px;
+  min-width: 240px;
   aspect-ratio: 1;
   border-radius: 4px;
   overflow: hidden;
   box-shadow: 0 4px 24px rgba(0,0,0,0.45);
-  flex-shrink: 1;
-  min-width: 0;
   position: relative;
 }
 .board-move-badge {
@@ -213,13 +213,19 @@ button { font-family: inherit; cursor: pointer; }
 
 /* ---------- Sidebar ---------- */
 .sidebar {
+  flex: 0 1 360px;
   width: 360px;
-  min-width: 300px;
+  min-width: 280px;
+  max-height: 100%;
   background: var(--panel);
   border-radius: 8px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+@media (max-width: 920px) {
+  .sidebar { flex: 1 1 100%; width: auto; max-height: 55vh; }
+  .board-wrap { width: min(100%, calc(100vh - 220px)); }
 }
 .tabs {
   display: flex;
