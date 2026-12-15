@@ -74,7 +74,7 @@ export default function App() {
   const [analysisMode, setAnalysisMode] = useState(false);
   const [analysisHistory, setAnalysisHistory] = useState<string[]>([]);
   const [analysisIndex, setAnalysisIndex] = useState(0);
-  const [freeMove, setFreeMove] = useState(true);
+  const [freeMove, setFreeMove] = useState(false);
   const [analysisArrow, setAnalysisArrow] = useState<{ startSquare: string; endSquare: string; color: string } | null>(null);
   const lastRightTapRef = useRef(0);
   const [reviewData, setReviewData] = useState<MoveReview[] | null>(null);
