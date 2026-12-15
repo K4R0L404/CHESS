@@ -51,15 +51,17 @@ export default function ReviewPanel({ game, reviews, evals, progress, onSelectPl
               <button className="btn secondary" style={{ padding: '4px 10px', fontSize: 12 }} onClick={onResetAnalysis} title="Back to the reviewed position">
                 ↺ Reset
               </button>
-              <button
-                className={`free-toggle${freeMove ? ' on' : ''}`}
-                onClick={onToggleFreeMove}
-                title={freeMove ? 'Free move ON: pieces can be moved anywhere, even illegally' : 'Legal mode: only the side to move can move (alternating)'}
-              >
-                <span className="ft-label left">FREE</span>
-                <span className="ft-label right">LEGAL</span>
-                <span className="ft-knob" />
-              </button>
+              <span className="free-row" title={freeMove ? 'Free move ON: pieces can be moved anywhere, even illegally' : 'Legal mode: only the side to move can move (alternating w/b)'}>
+                <span className="free-text">{freeMove ? 'Free moves' : 'Legal moves'}</span>
+                <button
+                  className={`switch${freeMove ? ' on' : ''}`}
+                  role="switch"
+                  aria-checked={freeMove}
+                  onClick={onToggleFreeMove}
+                >
+                  <span className="knob" />
+                </button>
+              </span>
             </>
           )}
           <button
