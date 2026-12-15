@@ -1,0 +1,54 @@
+{
+  "name": "chess-mastery",
+  "version": "1.0.0",
+  "description": "Chess app with integrated engines, bots and chess.com-style game review",
+  "main": "electron/main.js",
+  "author": "Chess Mastery",
+  "license": "AGPL-3.0",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "electron:dev": "electron .",
+    "dist": "npm run build && electron-builder --linux AppImage",
+    "dist:dir": "npm run build && electron-builder --linux dir"
+  },
+  "dependencies": {
+    "chess.js": "^1.4.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "react-chessboard": "^5.12.4",
+    "stockfish": "^19.0.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "typescript": "^5.7.2",
+    "vite": "^8.4.2"
+  },
+  "build": {
+    "appId": "com.chessmastery.app",
+    "productName": "Chess Mastery",
+    "files": [
+      "build/**/*",
+      "electron/**/*",
+      "package.json",
+      "!node_modules/stockfish/bin/stockfish-19.js",
+      "!node_modules/stockfish/bin/stockfish-19.wasm",
+      "!node_modules/stockfish/bin/stockfish-19-lite.js",
+      "!node_modules/stockfish/bin/stockfish-19-lite.wasm",
+      "!node_modules/stockfish/bin/stockfish-19-lite-single.js",
+      "!node_modules/stockfish/bin/stockfish-19-lite-single.wasm",
+      "!node_modules/stockfish/bin/stockfish-19-asm.js"
+    ],
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Game",
+      "icon": "public/icon.png"
+    }
+  }
+}
