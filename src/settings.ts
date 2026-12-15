@@ -15,7 +15,7 @@ const DEFAULTS: AppSettings = {
   showLegalMoveDots: true,
   showEvalBarInPlay: false,
   showEvalBarInReview: true,
-  analysisDepth: 16,
+  analysisDepth: 20,
   boardTheme: 'green',
   pieceSet: 'cburnett',
   customLight: '#ebecd0',

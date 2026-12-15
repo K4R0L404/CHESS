@@ -12,7 +12,9 @@ interface Props {
   progress: { done: number; total: number } | null;
   onSelectPly: (ply: number) => void;
   analysisMode: boolean;
+  freeMove: boolean;
   onToggleAnalysis: () => void;
+  onToggleFreeMove: () => void;
   onResetAnalysis: () => void;
 }
 
@@ -38,16 +40,26 @@ function PlayerCard({ name, color, reviews }: { name: string; color: 'w' | 'b'; 
   );
 }
 
-export default function ReviewPanel({ game, reviews, evals, progress, onSelectPly, analysisMode, onToggleAnalysis, onResetAnalysis }: Props) {
+export default function ReviewPanel({ game, reviews, evals, progress, onSelectPly, analysisMode, freeMove, onToggleAnalysis, onToggleFreeMove, onResetAnalysis }: Props) {
   return (
     <div className="review-panel">
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <h3 style={{ margin: 0 }}>Game Review</h3>
         <span style={{ display: 'flex', gap: 6 }}>
           {analysisMode && (
-            <button className="btn secondary" style={{ padding: '4px 10px', fontSize: 12 }} onClick={onResetAnalysis} title="Back to the reviewed position">
-              ↺ Reset
-            </button>
+            <>
+              <button className="btn secondary" style={{ padding: '4px 10px', fontSize: 12 }} onClick={onResetAnalysis} title="Back to the reviewed position">
+                ↺ Reset
+              </button>
+              <button
+                className={`btn ${freeMove ? '' : 'secondary'}`}
+                style={{ padding: '4px 10px', fontSize: 12 }}
+                onClick={onToggleFreeMove}
+                title={freeMove ? 'Free move ON: pieces can be moved anywhere, even illegally' : 'Free move OFF: only legal moves allowed'}
+              >
+                {freeMove ? '🔓 Free' : '🔒 Legal'}
+              </button>
+            </>
           )}
           <button
             className={`btn ${analysisMode ? '' : 'secondary'}`}
@@ -61,7 +73,8 @@ export default function ReviewPanel({ game, reviews, evals, progress, onSelectPl
       </div>
       {analysisMode && (
         <div style={{ fontSize: 12, color: 'var(--text-dim)', background: 'var(--panel-2)', borderRadius: 6, padding: '6px 8px' }}>
-          Analysis mode: drag any piece anywhere. The green arrow is Stockfish's best move from this position.
+          Analysis mode: drag pieces to explore. The green arrow is Stockfish's best move for the side to move.
+          {' '}→ steps forward through your analysis moves (press twice at the end to exit), ← steps back (exits at the start).
         </div>
       )}
       {progress && (!reviews || progress.done < progress.total) && (

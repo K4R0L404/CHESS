@@ -72,8 +72,11 @@ export default function App() {
   const [reviewGame, setReviewGame] = useState<StoredGame | null>(null);
   const [reviewFens, setReviewFens] = useState<string[]>([]);
   const [analysisMode, setAnalysisMode] = useState(false);
-  const [analysisGame, setAnalysisGame] = useState<Chess | null>(null);
+  const [analysisHistory, setAnalysisHistory] = useState<string[]>([]);
+  const [analysisIndex, setAnalysisIndex] = useState(0);
+  const [freeMove, setFreeMove] = useState(true);
   const [analysisArrow, setAnalysisArrow] = useState<{ startSquare: string; endSquare: string; color: string } | null>(null);
+  const lastRightTapRef = useRef(0);
   const [reviewData, setReviewData] = useState<MoveReview[] | null>(null);
   const [reviewEvals, setReviewEvals] = useState<number[]>([]);
   const [reviewProgress, setReviewProgress] = useState<{ done: number; total: number } | null>(null);
@@ -176,8 +179,8 @@ export default function App() {
 
   const inReview = reviewGame !== null;
   const posFen =
-    inReview && analysisMode && analysisGame
-      ? analysisGame.fen()
+    inReview && analysisMode
+      ? analysisHistory[Math.min(analysisIndex, analysisHistory.length - 1)]
       : inReview
         ? reviewFens[Math.min(viewPly, reviewFens.length - 1)]
         : fens[Math.min(viewPly, fens.length - 1)];
@@ -301,44 +304,65 @@ export default function App() {
       .catch(() => {});
   }, []);
 
+  const currentAnalysisFen = useCallback(() => {
+    return analysisHistory[Math.min(analysisIndex, analysisHistory.length - 1)] ?? null;
+  }, [analysisHistory, analysisIndex]);
+
   const applyAnalysisMove = useCallback(
     (from: string, to: string): boolean => {
-      if (!analysisGame) return false;
-      const piece = analysisGame.get(from as never);
-      if (!piece) return false;
-      const g = new Chess(analysisGame.fen());
-      g.remove(from as never);
-      let type = piece.type;
-      if (piece.type === 'p' && (to[1] === '8' || to[1] === '1')) type = 'q';
-      g.put({ type, color: piece.color } as never, to as never);
-      setAnalysisGame(g);
+      const fen = currentAnalysisFen();
+      if (!fen) return false;
+      const g = new Chess(fen);
+      if (freeMove) {
+        const piece = g.get(from as never);
+        if (!piece) return false;
+        g.remove(from as never);
+        let type = piece.type;
+        if (piece.type === 'p' && (to[1] === '8' || to[1] === '1')) type = 'q';
+        g.put({ type, color: piece.color } as never, to as never);
+      } else {
+        try {
+          const m = g.move({ from, to, promotion: 'q' } as never);
+          if (!m) return false;
+        } catch {
+          return false;
+        }
+      }
+      // alternate the side to move so the engine suggests one move per side
+      const parts = g.fen().split(' ');
+      parts[1] = parts[1] === 'w' ? 'b' : 'w';
+      const nextFen = parts.join(' ');
+      setAnalysisHistory((h) => [...h.slice(0, analysisIndex + 1), nextFen]);
+      setAnalysisIndex((i) => i + 1);
       setSelectedSquare(null);
-      refreshAnalysisArrow(g);
+      refreshAnalysisArrow(new Chess(nextFen));
       return true;
     },
-    [analysisGame, refreshAnalysisArrow],
+    [currentAnalysisFen, freeMove, analysisIndex, refreshAnalysisArrow],
   );
 
   const toggleAnalysis = useCallback(() => {
     if (!inReview) return;
     if (analysisMode) {
       setAnalysisMode(false);
-      setAnalysisGame(null);
+      setAnalysisHistory([]);
+      setAnalysisIndex(0);
       setAnalysisArrow(null);
       return;
     }
-    const g = new Chess(reviewFens[Math.min(viewPly, reviewFens.length - 1)] ?? reviewFens[0]);
-    setAnalysisGame(g);
+    const fen = reviewFens[Math.min(viewPly, reviewFens.length - 1)] ?? reviewFens[0];
+    setAnalysisHistory([fen]);
+    setAnalysisIndex(0);
     setAnalysisMode(true);
-    refreshAnalysisArrow(g);
+    refreshAnalysisArrow(new Chess(fen));
   }, [analysisMode, inReview, reviewFens, viewPly, refreshAnalysisArrow]);
 
   const resetAnalysis = useCallback(() => {
     if (!inReview) return;
-    const g = new Chess(reviewFens[Math.min(viewPly, reviewFens.length - 1)] ?? reviewFens[0]);
-    setAnalysisGame(g);
-    refreshAnalysisArrow(g);
-  }, [inReview, reviewFens, viewPly, refreshAnalysisArrow]);
+    const fen = reviewFens[Math.min(viewPly, reviewFens.length - 1)] ?? reviewFens[0];
+    setAnalysisHistory([fen]);
+    setAnalysisIndex(0);
+    refreshAnalysisArrow(new Chess(fen));
 
   const tryMove = useCallback((from: string, to: string): boolean => {
     if (!canMoveNow()) return false;
@@ -403,12 +427,45 @@ export default function App() {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'TEXTAREA' || tag === 'INPUT') return;
       const maxPly = inReview ? reviewGame?.sans.length ?? 0 : sans.length;
+      if (inReview && analysisMode) {
+        if (e.key === 'ArrowRight') {
+          if (analysisIndex < analysisHistory.length - 1) {
+            setAnalysisIndex((i) => i + 1);
+            refreshAnalysisArrow(new Chess(analysisHistory[analysisIndex + 1]));
+            lastRightTapRef.current = 0;
+          } else {
+            // at the last analysis move: first press does nothing, second press exits analysis
+            const now = Date.now();
+            if (now - lastRightTapRef.current < 1500) {
+              setAnalysisMode(false);
+              setAnalysisHistory([]);
+              setAnalysisIndex(0);
+              setAnalysisArrow(null);
+              lastRightTapRef.current = 0;
+            } else {
+              lastRightTapRef.current = now;
+            }
+          }
+        } else if (e.key === 'ArrowLeft') {
+          if (analysisIndex > 0) {
+            setAnalysisIndex((i) => i - 1);
+            refreshAnalysisArrow(new Chess(analysisHistory[analysisIndex - 1]));
+          } else {
+            // before the first analysis move: close analysis mode
+            setAnalysisMode(false);
+            setAnalysisHistory([]);
+            setAnalysisIndex(0);
+            setAnalysisArrow(null);
+          }
+        }
+        return;
+      }
       if (e.key === 'ArrowLeft') setViewPly((p) => Math.max(0, p - 1));
       else if (e.key === 'ArrowRight') setViewPly((p) => Math.min(maxPly, p + 1));
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [inReview, reviewGame, sans.length]);
+  }, [inReview, analysisMode, analysisHistory, analysisIndex, reviewGame, sans.length, refreshAnalysisArrow]);
 
   // clock ticking
   useEffect(() => {
@@ -446,7 +503,8 @@ export default function App() {
     setReviewFens(rf);
     setViewPly(g.sans.length);
     setAnalysisMode(false);
-    setAnalysisGame(null);
+    setAnalysisHistory([]);
+    setAnalysisIndex(0);
     setAnalysisArrow(null);
     setTab('review');
     if (g.analysis && g.analysis.version === ANALYSIS_VERSION) {
@@ -686,7 +744,8 @@ export default function App() {
                           applyAnalysisMove(selectedSquare, square);
                           return;
                         }
-                        const piece = analysisGame?.get(square as never);
+                        const fen = currentAnalysisFen();
+                        const piece = fen ? new Chess(fen).get(square as never) : null;
                         setSelectedSquare(piece ? square : null);
                         return;
                       }
@@ -777,7 +836,7 @@ export default function App() {
             {tab === 'review' && (
               reviewGame ? (
                 <>
-                  <ReviewPanel game={reviewGame} reviews={reviewData} evals={reviewEvals} progress={reviewProgress} onSelectPly={setViewPly} analysisMode={analysisMode} onToggleAnalysis={toggleAnalysis} onResetAnalysis={resetAnalysis} />
+                  <ReviewPanel game={reviewGame} reviews={reviewData} evals={reviewEvals} progress={reviewProgress} onSelectPly={setViewPly} analysisMode={analysisMode} freeMove={freeMove} onToggleAnalysis={toggleAnalysis} onToggleFreeMove={() => setFreeMove((f) => !f)} onResetAnalysis={resetAnalysis} />
                   {selRev && (
                     <div className="review-move-info">
                       <span className="rm-move">{displaySans[viewPly - 1]}</span>
