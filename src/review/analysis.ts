@@ -108,30 +108,29 @@ export function classifyMove(ctx: ClassifyContext): Classification {
 
   // Brilliant: a forcing sacrifice that is not the engine pick but holds up,
   // and not in an already completely winning position.
-  if (bestUci && playedUci !== bestUci && lossCp <= 15 && isForcingOrCapture && after >= before - 20 && before < 300) {
+  if (bestUci && playedUci !== bestUci && lossCp <= 30 && isForcingOrCapture && after >= before - 30 && before < 250) {
     return 'brilliant';
   }
 
   // Miss: opponent just made a real error and this move fails to punish it
-  // (costs >= ~0.3 pawns vs the best move, but is not a blunder itself).
-  if (prevClass && ['inaccuracy', 'mistake', 'blunder'].includes(prevClass) && lossCp >= 30 && lossCp < 500) {
+  // (costs >= ~0.5 pawns vs the best move, but is not a blunder itself).
+  if (prevClass && ['inaccuracy', 'mistake', 'blunder'].includes(prevClass) && lossCp >= 50 && lossCp < 500) {
     return 'miss';
   }
 
-  // Great: near-best move that was critical because the mover was already worse.
-  if (bestUci && playedUci !== bestUci && lossCp <= 25 && before <= -80) {
+  // Great: near-best move that was critical because the mover was already clearly worse.
+  if (bestUci && playedUci !== bestUci && lossCp <= 50 && before <= -100) {
     return 'great';
   }
 
+  // chess.com's documented centipawn-loss bands (Best 0, Excellent <50cp,
+  // Good <100cp, Inaccuracy 100-300cp, Mistake 300-500cp, Blunder >500cp).
+  // Raw cp loss avoids the flat-win% problem in lost/won positions.
   if (playedUci === bestUci || lossCp <= 10) return 'best';
-
-  const wpBefore = winProbWhite(before);
-  const wpAfter = winProbWhite(after);
-  const loss = wpBefore - wpAfter;
-  if (loss <= 0.03) return 'excellent';
-  if (loss <= 0.08) return 'good';
-  if (loss <= 0.15) return 'inaccuracy';
-  if (loss <= 0.3) return 'mistake';
+  if (lossCp <= 50) return 'excellent';
+  if (lossCp <= 100) return 'good';
+  if (lossCp <= 300) return 'inaccuracy';
+  if (lossCp <= 500) return 'mistake';
   return 'blunder';
 }
 
