@@ -11,6 +11,9 @@ interface Props {
   evals: number[];
   progress: { done: number; total: number } | null;
   onSelectPly: (ply: number) => void;
+  analysisMode: boolean;
+  onToggleAnalysis: () => void;
+  onResetAnalysis: () => void;
 }
 
 function PlayerCard({ name, color, reviews }: { name: string; color: 'w' | 'b'; reviews: MoveReview[] }) {
@@ -35,10 +38,32 @@ function PlayerCard({ name, color, reviews }: { name: string; color: 'w' | 'b'; 
   );
 }
 
-export default function ReviewPanel({ game, reviews, evals, progress, onSelectPly }: Props) {
+export default function ReviewPanel({ game, reviews, evals, progress, onSelectPly, analysisMode, onToggleAnalysis, onResetAnalysis }: Props) {
   return (
     <div className="review-panel">
-      <h3>Game Review</h3>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <h3 style={{ margin: 0 }}>Game Review</h3>
+        <span style={{ display: 'flex', gap: 6 }}>
+          {analysisMode && (
+            <button className="btn secondary" style={{ padding: '4px 10px', fontSize: 12 }} onClick={onResetAnalysis} title="Back to the reviewed position">
+              ↺ Reset
+            </button>
+          )}
+          <button
+            className={`btn ${analysisMode ? '' : 'secondary'}`}
+            style={{ padding: '4px 10px', fontSize: 12 }}
+            onClick={onToggleAnalysis}
+            title="Free analysis: move pieces freely, engine arrow shows the best move"
+          >
+            🔬 Analysis
+          </button>
+        </span>
+      </div>
+      {analysisMode && (
+        <div style={{ fontSize: 12, color: 'var(--text-dim)', background: 'var(--panel-2)', borderRadius: 6, padding: '6px 8px' }}>
+          Analysis mode: drag any piece anywhere. The green arrow is Stockfish's best move from this position.
+        </div>
+      )}
       {progress && (!reviews || progress.done < progress.total) && (
         <div className="review-progress">
           Analyzing positions with Stockfish… {progress.done}/{progress.total}

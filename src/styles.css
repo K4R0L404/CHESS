@@ -146,6 +146,9 @@ button { font-family: inherit; cursor: pointer; }
   pointer-events: none;
   z-index: 5;
 }
+.analysis-mode img,
+.analysis-mode svg { opacity: 0.75; }
+.analysis-mode .board-move-badge img { opacity: 1; }
 
 .player-bar {
   display: flex;

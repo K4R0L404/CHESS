@@ -71,6 +71,9 @@ export default function App() {
 
   const [reviewGame, setReviewGame] = useState<StoredGame | null>(null);
   const [reviewFens, setReviewFens] = useState<string[]>([]);
+  const [analysisMode, setAnalysisMode] = useState(false);
+  const [analysisGame, setAnalysisGame] = useState<Chess | null>(null);
+  const [analysisArrow, setAnalysisArrow] = useState<{ startSquare: string; endSquare: string; color: string } | null>(null);
   const [reviewData, setReviewData] = useState<MoveReview[] | null>(null);
   const [reviewEvals, setReviewEvals] = useState<number[]>([]);
   const [reviewProgress, setReviewProgress] = useState<{ done: number; total: number } | null>(null);
@@ -172,7 +175,12 @@ export default function App() {
 
 
   const inReview = reviewGame !== null;
-  const posFen = inReview ? reviewFens[Math.min(viewPly, reviewFens.length - 1)] : fens[Math.min(viewPly, fens.length - 1)];
+  const posFen =
+    inReview && analysisMode && analysisGame
+      ? analysisGame.fen()
+      : inReview
+        ? reviewFens[Math.min(viewPly, reviewFens.length - 1)]
+        : fens[Math.min(viewPly, fens.length - 1)];
   const viewChess = useMemo(() => {
     try {
       return new Chess(posFen);
@@ -280,6 +288,58 @@ export default function App() {
     );
   }, [activeGame, gameOver, inReview, botThinking, viewPly, sans.length]);
 
+  const refreshAnalysisArrow = useCallback((g: Chess) => {
+    engineApi
+      .analyze(g.fen(), 14)
+      .then((r) => {
+        if (r.bestMove && r.bestMove !== '(none)') {
+          setAnalysisArrow({ startSquare: r.bestMove.slice(0, 2), endSquare: r.bestMove.slice(2, 4), color: 'rgba(129, 182, 76, 0.95)' });
+        } else {
+          setAnalysisArrow(null);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const applyAnalysisMove = useCallback(
+    (from: string, to: string): boolean => {
+      if (!analysisGame) return false;
+      const piece = analysisGame.get(from as never);
+      if (!piece) return false;
+      const g = new Chess(analysisGame.fen());
+      g.remove(from as never);
+      let type = piece.type;
+      if (piece.type === 'p' && (to[1] === '8' || to[1] === '1')) type = 'q';
+      g.put({ type, color: piece.color } as never, to as never);
+      setAnalysisGame(g);
+      setSelectedSquare(null);
+      refreshAnalysisArrow(g);
+      return true;
+    },
+    [analysisGame, refreshAnalysisArrow],
+  );
+
+  const toggleAnalysis = useCallback(() => {
+    if (!inReview) return;
+    if (analysisMode) {
+      setAnalysisMode(false);
+      setAnalysisGame(null);
+      setAnalysisArrow(null);
+      return;
+    }
+    const g = new Chess(reviewFens[Math.min(viewPly, reviewFens.length - 1)] ?? reviewFens[0]);
+    setAnalysisGame(g);
+    setAnalysisMode(true);
+    refreshAnalysisArrow(g);
+  }, [analysisMode, inReview, reviewFens, viewPly, refreshAnalysisArrow]);
+
+  const resetAnalysis = useCallback(() => {
+    if (!inReview) return;
+    const g = new Chess(reviewFens[Math.min(viewPly, reviewFens.length - 1)] ?? reviewFens[0]);
+    setAnalysisGame(g);
+    refreshAnalysisArrow(g);
+  }, [inReview, reviewFens, viewPly, refreshAnalysisArrow]);
+
   const tryMove = useCallback((from: string, to: string): boolean => {
     if (!canMoveNow()) return false;
     try {
@@ -385,6 +445,9 @@ export default function App() {
     setReviewGame(g);
     setReviewFens(rf);
     setViewPly(g.sans.length);
+    setAnalysisMode(false);
+    setAnalysisGame(null);
+    setAnalysisArrow(null);
     setTab('review');
     if (g.analysis && g.analysis.version === ANALYSIS_VERSION) {
       setReviewData(g.analysis.reviews);
@@ -494,7 +557,9 @@ export default function App() {
   }
 
   const arrows: { startSquare: string; endSquare: string; color: string }[] = [];
-  if (inReview && reviewData && viewPly > 0) {
+  if (inReview && analysisMode && analysisArrow) {
+    arrows.push(analysisArrow);
+  } else if (inReview && reviewData && viewPly > 0) {
     const rev = reviewData[viewPly - 1];
     const played = reviewGame?.ucis[viewPly - 1];
     if (rev && rev.bestMove && rev.bestMove !== played) {
@@ -589,7 +654,7 @@ export default function App() {
                   <EvalBar score={evalBarScore} />
                 </div>
               )}
-              <div className="board-wrap">
+              <div className={`board-wrap${inReview && analysisMode ? ' analysis-mode' : ''}`}>
                 {inReview && selRev && viewPly > 0 && reviewGame?.ucis[viewPly - 1] && (() => {
                   const to = reviewGame.ucis[viewPly - 1].slice(2, 4);
                   const file = to.charCodeAt(0) - 97;
@@ -611,9 +676,20 @@ export default function App() {
                     id: 'main-board',
                     position: posFen,
                     boardOrientation: orientation,
-                    onPieceDrop: ({ sourceSquare, targetSquare }) =>
-                      targetSquare ? tryMove(sourceSquare, targetSquare) : false,
+                    onPieceDrop: ({ sourceSquare, targetSquare }) => {
+                      if (inReview && analysisMode) return targetSquare ? applyAnalysisMove(sourceSquare, targetSquare) : false;
+                      return targetSquare ? tryMove(sourceSquare, targetSquare) : false;
+                    },
                     onSquareClick: ({ square }) => {
+                      if (inReview && analysisMode) {
+                        if (selectedSquare && selectedSquare !== square) {
+                          applyAnalysisMove(selectedSquare, square);
+                          return;
+                        }
+                        const piece = analysisGame?.get(square as never);
+                        setSelectedSquare(piece ? square : null);
+                        return;
+                      }
                       if (!canMoveNow()) return;
                       if (selectedSquare) {
                         if (tryMove(selectedSquare, square)) return;
@@ -622,7 +698,7 @@ export default function App() {
                       const piece = viewChess.get(square as any);
                       if (piece && piece.color === playerColor) setSelectedSquare(square);
                     },
-                    allowDragging: canMoveNow(),
+                    allowDragging: canMoveNow() || (inReview && analysisMode),
                     boardStyle: { backgroundColor: 'transparent' },
                     lightSquareStyle: { backgroundColor: boardTheme.light },
                     darkSquareStyle: { backgroundColor: boardTheme.dark },
@@ -701,7 +777,7 @@ export default function App() {
             {tab === 'review' && (
               reviewGame ? (
                 <>
-                  <ReviewPanel game={reviewGame} reviews={reviewData} evals={reviewEvals} progress={reviewProgress} onSelectPly={setViewPly} />
+                  <ReviewPanel game={reviewGame} reviews={reviewData} evals={reviewEvals} progress={reviewProgress} onSelectPly={setViewPly} analysisMode={analysisMode} onToggleAnalysis={toggleAnalysis} onResetAnalysis={resetAnalysis} />
                   {selRev && (
                     <div className="review-move-info">
                       <span className="rm-move">{displaySans[viewPly - 1]}</span>
