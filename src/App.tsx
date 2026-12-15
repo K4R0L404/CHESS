@@ -320,7 +320,12 @@ export default function App() {
         let type = piece.type;
         if (piece.type === 'p' && (to[1] === '8' || to[1] === '1')) type = 'q';
         g.put({ type, color: piece.color } as never, to as never);
+        // alternate the side to move so the engine suggests one move per side
+        const parts = g.fen().split(' ');
+        parts[1] = parts[1] === 'w' ? 'b' : 'w';
+        g.load(parts.join(' '));
       } else {
+        // legal mode: chess.js enforces the side to move (alternates w/b automatically)
         try {
           const m = g.move({ from, to, promotion: 'q' } as never);
           if (!m) return false;
@@ -328,10 +333,7 @@ export default function App() {
           return false;
         }
       }
-      // alternate the side to move so the engine suggests one move per side
-      const parts = g.fen().split(' ');
-      parts[1] = parts[1] === 'w' ? 'b' : 'w';
-      const nextFen = parts.join(' ');
+      const nextFen = g.fen();
       setAnalysisHistory((h) => [...h.slice(0, analysisIndex + 1), nextFen]);
       setAnalysisIndex((i) => i + 1);
       setSelectedSquare(null);

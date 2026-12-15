@@ -52,12 +52,13 @@ export default function ReviewPanel({ game, reviews, evals, progress, onSelectPl
                 ↺ Reset
               </button>
               <button
-                className={`btn ${freeMove ? '' : 'secondary'}`}
-                style={{ padding: '4px 10px', fontSize: 12 }}
+                className={`free-toggle${freeMove ? ' on' : ''}`}
                 onClick={onToggleFreeMove}
-                title={freeMove ? 'Free move ON: pieces can be moved anywhere, even illegally' : 'Free move OFF: only legal moves allowed'}
+                title={freeMove ? 'Free move ON: pieces can be moved anywhere, even illegally' : 'Legal mode: only the side to move can move (alternating)'}
               >
-                {freeMove ? '🔓 Free' : '🔒 Legal'}
+                <span className="ft-label left">FREE</span>
+                <span className="ft-label right">LEGAL</span>
+                <span className="ft-knob" />
               </button>
             </>
           )}

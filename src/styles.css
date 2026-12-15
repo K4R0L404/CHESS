@@ -150,6 +150,48 @@ button { font-family: inherit; cursor: pointer; }
 .analysis-mode svg { opacity: 0.75; }
 .analysis-mode .board-move-badge img { opacity: 1; }
 
+/* sliding FREE/LEGAL toggle: the knob covers the inactive label */
+.free-toggle {
+  position: relative;
+  width: 92px;
+  height: 26px;
+  border-radius: 13px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  padding: 0;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.ft-label {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: var(--text-dim);
+}
+.ft-label.left { left: 0; }
+.ft-label.right { right: 0; }
+.ft-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: calc(50% - 2px);
+  height: calc(100% - 4px);
+  border-radius: 11px;
+  background: var(--green);
+  transition: left 0.18s ease;
+}
+.free-toggle.on .ft-knob { left: 2px; }
+.free-toggle:not(.on) .ft-knob { left: calc(50%); }
+.free-toggle.on .ft-label.left { color: #1e1c1a; }
+.free-toggle:not(.on) .ft-label.right { color: #1e1c1a; }
+
 .player-bar {
   display: flex;
   align-items: center;
