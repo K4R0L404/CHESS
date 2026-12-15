@@ -80,6 +80,9 @@ export default function ReviewPanel({ game, reviews, evals, progress, onSelectPl
       {progress && (!reviews || progress.done < progress.total) && (
         <div className="review-progress">
           Analyzing positions with Stockfish… {progress.done}/{progress.total}
+          <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 4 }}>
+            Taking a while? You can lower the engine depth in Settings — this reduces evaluation accuracy.
+          </div>
           <div className="progress-track">
             <div className="progress-fill" style={{ width: `${(progress.done / Math.max(1, progress.total)) * 100}%` }} />
           </div>

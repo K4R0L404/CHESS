@@ -363,6 +363,7 @@ export default function App() {
     setAnalysisHistory([fen]);
     setAnalysisIndex(0);
     refreshAnalysisArrow(new Chess(fen));
+  }, [inReview, reviewFens, viewPly, refreshAnalysisArrow]);
 
   const tryMove = useCallback((from: string, to: string): boolean => {
     if (!canMoveNow()) return false;
